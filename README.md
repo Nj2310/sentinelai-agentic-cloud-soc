@@ -5,19 +5,22 @@
 **GitHub Repository:** https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Tests](https://img.shields.io/badge/Tests-105%20Passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-129%20Passing-brightgreen)
 ![Ollama](https://img.shields.io/badge/LLM-Qwen3%204B-orange)
 ![MCP](https://img.shields.io/badge/MCP-1.30.0-purple)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-red)
-![Status](https://img.shields.io/badge/Development-Day%2017-blue)
+![Status](https://img.shields.io/badge/Development-Day%2018-blue)
 
 ---
 
 ## Project Status
 
-**Development through Day 17 — End-to-End Agent-to-MCP Integration Implemented and Locally Validated**
+**Development through Day 18 — Least-Privilege IAM Policy Design and STRIDE Threat Modeling Locally Validated**
 
-- **105 automated tests passing**
+- **129 automated tests passing**
+- **24 additional IAM policy tests introduced on Day 18**
+- Least-privilege AWS IAM policy and permissions boundary (local configuration only)
+- STRIDE threat model covering 15 threats across six categories
 - **36 additional automated tests introduced on Day 17**
 - Python 3.13
 - Local Qwen3 4B via Ollama
@@ -44,11 +47,14 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 
 | Metric | Result |
 |---|---:|
-| Automated regression tests | 105/105 passed |
+| Automated regression tests | 129/129 passed |
+| New Day 18 IAM policy tests | 24/24 passed |
+| IAM policy test duration | 0.21 seconds |
+| STRIDE threats documented | 15 |
 | New Day 17 tests | 36 |
 | MCP client tests | 33/33 passed |
 | Tool executor tests | 7/7 passed |
-| Regression execution time | 4.45 seconds |
+| Regression execution time | 7.54 seconds |
 | Dependency compatibility | Passed |
 | Synthetic SOC events processed | 8 |
 | Security alerts generated | 2 |
@@ -115,10 +121,17 @@ Implemented:
 - Independent persistent audit verification.
 - Dashboard verification of MCP execution evidence.
 
+#### Day 18 — AWS IAM Least Privilege and Threat Modeling
+
+Created two IAM policy configurations, 24 static policy tests, and two security design documents. The policies are intended for a future AWS-facing workload; no AWS role has been deployed or live authorization tested.
+
+- [IAM security design](docs/security/iam_security_design.md)
+- [STRIDE threat model](docs/security/threat_model.md)
+
 **Latest verified regression result:**
 
 ```text
-105 passed in 4.45s
+129 passed in 7.54s
 ```
 
 **Dependency verification:**
@@ -226,6 +239,8 @@ The central design principle is:
 | Threat classification | MITRE ATT&CK mappings |
 | Dependency management | requirements.txt |
 | Version control | Git and GitHub |
+| Cloud authorization design | AWS IAM JSON policies and permissions boundary |
+| Threat modeling | STRIDE; qualitative 3×3 risk assessment |
 
 The default configuration does not require live AWS credentials, an external SIEM, or a paid model API.
 
@@ -576,6 +591,22 @@ The model cannot independently choose arbitrary MCP server tools.
 The client does not fall back to direct local execution if MCP communication or response validation fails.
 
 The subprocess boundary provides protocol separation, but it is not an operating-system security sandbox.
+
+### 3.7 Proposed AWS Authorization Boundary — Day 18
+
+```mermaid
+flowchart TD
+    A[Untrusted evidence] --> B[Detection and validated investigation]
+    B --> C[Approved MCP tool]
+    C --> D[Current local evidence lookup]
+    E[Future dedicated AWS-facing workload] --> F[Temporary workload credentials]
+    F --> G[IAM identity policy and permissions boundary]
+    G --> H[CloudTrail LookupEvents]
+    H --> I[Future scoped evidence ingestion]
+    I -. Proposed .-> D
+```
+
+The AWS path is conceptual, not deployed. The exact placement of the AWS-facing workload will be decided during ingestion integration. A dedicated ingestion identity is preferable to exposing credentials to the model or every MCP tool. IAM permissions apply to the workload principal, not to an individual Python function.
 
 ---
 
@@ -935,7 +966,7 @@ PASS: MCP stdio investigation completed
 Matching events: 5
 ```
 
-The standalone script is executed separately and is not included in the 105 pytest tests.
+The standalone script is executed separately and is not included in the pytest regression count.
 
 Day 17 additionally introduced a pytest-discoverable real MCP stdio integration test.
 
@@ -2023,7 +2054,59 @@ No broken requirements found.
 
 Day 17 implementation and local validation are complete.
 
-Git review, commit, and publication remain pending.
+Day 17 was committed and published to GitHub: `ea7a072`.
+
+### 4.11 AWS IAM Least Privilege and STRIDE Threat Modeling — Day 18
+
+Day 18 adds local security configuration and design documentation without changing the runtime investigation path or introducing dependencies.
+
+#### IAM Policy Configuration
+
+| File | Purpose |
+|---|---|
+| [cloudtrail_read_only_policy.json](infrastructure/iam/cloudtrail_read_only_policy.json) | Identity policy allowing only CloudTrail event lookup, with selected explicit denials |
+| [investigation_permissions_boundary.json](infrastructure/iam/investigation_permissions_boundary.json) | Maximum intended permission scope for a future dedicated workload |
+| [test_iam_policies.py](tests/test_iam_policies.py) | Static policy regression tests |
+| [iam_security_design.md](docs/security/iam_security_design.md) | Authorization design, credential requirements, and deployment validation |
+| [threat_model.md](docs/security/threat_model.md) | Assets, trust boundaries, STRIDE register, and mitigation roadmap |
+
+The identity policy allows `cloudtrail:LookupEvents` with `Resource: "*"`, because the operation does not support resource-level permissions. It explicitly denies `cloudtrail:StopLogging`, `cloudtrail:DeleteTrail`, `cloudtrail:UpdateTrail`, `iam:CreateAccessKey`, `iam:AttachRolePolicy`, `iam:PutRolePolicy`, `iam:PassRole`, and `iam:UpdateAssumeRolePolicy`.
+
+The permissions boundary allows `cloudtrail:LookupEvents` and uses an explicit `Deny` with `NotAction` containing that operation. A boundary does not grant permissions on its own. Effective identity permissions are constrained by the identity policy and boundary, with other applicable AWS policies and explicit denials also relevant. Service-specific exceptions exist: for example, STS GetCallerIdentity can return identity information even when explicitly denied.
+
+CloudTrail event lookup is read-only but can expose sensitive account activity. It is not tenant authorization. Event history is regional and generally covers the previous 90 days of management events; source IP is not a native LookupEvents lookup attribute and would require filtering retrieved evidence. No live role, trust policy, credentials, API call, or IAM simulator validation has been performed.
+
+#### STRIDE Threat Model
+
+| Category | Threats |
+|---|---:|
+| Spoofing | 2 |
+| Tampering | 3 |
+| Repudiation | 2 |
+| Information disclosure | 3 |
+| Denial of service | 2 |
+| Elevation of privilege | 3 |
+| Total | 15 |
+
+The model documents 12 critical assets, six trust boundaries, and 15 threats. Initial qualitative ratings comprise nine critical and six high risks. Residual ratings comprise three critical, eight high, one medium, and three not assessed for live deployment. These are engineering judgments, not measured vulnerabilities or attack probabilities.
+
+Priority residual risks include tenant authorization, audit integrity, subprocess isolation, credential handling, evidence provenance, and resource exhaustion. Existing application guardrails do not replace cloud authorization or OS-level isolation. Proposed controls are not counted as deployed mitigations.
+
+#### Day 18 Validation
+
+| Validation | Observed result |
+|---|---|
+| Baseline regression | 105 passed in 13.99s |
+| Dependency check at baseline | No broken requirements found |
+| Both policy JSON files | Parsed successfully |
+| Targeted IAM tests | 24 passed in 0.21s |
+| Full regression | 129 passed in 7.54s |
+| IAM design document | 17 main headings verified |
+| STRIDE document | 17 main headings and 15 threat identifiers verified |
+
+The static tests cover policy existence, version, statement structure, approved action scope, wildcard allow rejection, selected explicit denials, expected statement identifiers, boundary NotAction configuration, and unexpected fields. They are not a full IAM policy evaluator and do not establish live authorization behavior.
+
+Day 18 implementation and local regression validation are complete; final repository review and publication are the next steps.
 
 ---
 
@@ -2068,6 +2151,11 @@ Git review, commit, and publication remain pending.
 | tests/prompt_injection/attack_cases.json | Synthetic adversarial cases |
 | tests/prompt_injection/evaluate_attacks.py | Prompt-injection evaluation runner |
 | tests/test_prompt_injection_defense.py | Mandatory investigation guardrail tests |
+| infrastructure/iam/cloudtrail_read_only_policy.json | Proposed least-privilege identity policy |
+| infrastructure/iam/investigation_permissions_boundary.json | Proposed permissions boundary |
+| docs/security/iam_security_design.md | IAM security design |
+| docs/security/threat_model.md | STRIDE threat model |
+| tests/test_iam_policies.py | Static IAM policy tests |
 | requirements.txt | Python dependency manifest |
 | .gitignore | Version-control exclusions |
 
@@ -2086,6 +2174,16 @@ sentinelai-agentic-cloud-soc/
 |       |-- cloudtrail_login_events.json
 |       |-- iam/
 |           |-- iam_access_key_events.json
+|
+|-- docs/
+|   |-- security/
+|       |-- iam_security_design.md
+|       |-- threat_model.md
+|
+|-- infrastructure/
+|   |-- iam/
+|       |-- cloudtrail_read_only_policy.json
+|       |-- investigation_permissions_boundary.json
 |
 |-- reports/
 |   |-- investigation_audit.jsonl    # Generated, ignored
@@ -2133,6 +2231,7 @@ sentinelai-agentic-cloud-soc/
 |   |-- test_audit_storage.py
 |   |-- test_claude_provider.py
 |   |-- test_detector.py
+|   |-- test_iam_policies.py
 |   |-- test_iam_detector.py
 |   |-- test_investigation_state.py
 |   |-- test_investigator.py
@@ -2421,10 +2520,20 @@ python -m pytest -q
 Latest verified result:
 
 ```text
-105 passed in 4.45s
+129 passed in 7.54s
 ```
 
 The suite includes detection, investigation, tool-selection, state-management, audit, prompt-injection, MCP server security, MCP client validation, real MCP subprocess integration, LLM provider, and unified SOC pipeline tests.
+
+### Run IAM Policy Tests
+
+```powershell
+python -m json.tool infrastructure/iam/cloudtrail_read_only_policy.json
+python -m json.tool infrastructure/iam/investigation_permissions_boundary.json
+python -m pytest tests/test_iam_policies.py -v
+```
+
+Verified targeted result: `24 passed in 0.21s`. These commands require no AWS credentials and make no AWS API requests.
 
 ### Run SOC Pipeline Tests
 
@@ -2652,6 +2761,9 @@ These runtime files should be excluded from version control.
 | Runtime data protection | Git exclusions |
 | Data | Synthetic authentication, CloudTrail, and IAM events |
 | AWS integration | No live AWS access demonstrated |
+| IAM policy design | Two local JSON configurations; not deployed |
+| IAM validation | 24 static tests; no live enforcement verification |
+| Threat modeling | 15 STRIDE threats; qualitative risk ratings |
 | Autonomous remediation | Not implemented |
 | Prompt-injection resistance | Narrow application-level defenses |
 | Production readiness | Not production hardened |
@@ -2841,8 +2953,8 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 | Day 14 | Claude and Qwen3 provider abstraction | Complete; published |
 | Day 15 | AI security evaluation dashboard | Complete; published |
 | Day 16 | Unified SOC pipeline and operations dashboard | Complete; published |
-| Day 17 | End-to-end agent-to-MCP client integration | Implemented; 105 tests passing |
-| Day 18 | AWS IAM least privilege and threat modeling | Planned |
+| Day 17 | End-to-end agent-to-MCP client integration | Complete; published; 105 tests passing |
+| Day 18 | AWS IAM least privilege and threat modeling | Implemented locally; 129 tests passing; publication pending |
 | Day 19 | AWS CloudTrail ingestion integration | Planned |
 | Day 20 | Advanced IAM threat detection | Planned |
 | Day 21 | Expanded prompt-injection evaluation | Planned |
@@ -2867,7 +2979,7 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 - Independently verify persistent audit records.
 - Verify dashboard visibility of MCP execution evidence.
 
-### Future Development Priorities
+### Day 18 Completed Objectives
 
 #### Day 18 — AWS IAM Least Privilege and Threat Modeling
 
@@ -2877,6 +2989,12 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 - Evaluate potential privilege escalation risks.
 - Document mitigation strategies.
 - Distinguish application-level read-only controls from AWS-enforced permissions.
+
+- Created and locally validated both policy configurations.
+- Added 24 static IAM policy tests and verified 129 passing regression tests.
+- Documented 15 STRIDE threats and six trust boundaries.
+
+### Future Development Priorities
 
 #### Day 19 — AWS CloudTrail Ingestion Integration
 
@@ -3150,6 +3268,10 @@ They do not independently enforce filesystem permissions, cloud IAM permissions,
 
 Future cloud integration must apply least-privilege infrastructure permissions in addition to application controls.
 
+### Day 18 — Least Privilege Is a Workload Property
+
+Application tool allowlists and AWS IAM are complementary controls. A permissions boundary constrains permissions but does not grant them. Static configuration tests are useful regression checks, not proof of deployed authorization. Read-only access still requires confidentiality and tenant-scoping controls. Threat modeling makes these residual risks explicit and guides subsequent engineering priorities.
+
 ---
 
 ## 10. Repository and Disclaimer
@@ -3160,8 +3282,11 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 
 ### Latest Verified Implementation State
 
-- Days 1–16 completed and published to GitHub.
-- Day 17 implemented and locally validated.
+- Days 1–17 completed and published to GitHub.
+- Day 18 implemented and locally validated; publication pending.
+- Day 17 commit: `ea7a072`.
+- Two proposed IAM policy configurations and 24 static policy tests.
+- STRIDE threat model and IAM security design documentation.
 - Day 12 commit: `4b349ea`.
 - Day 13 commit: `ff3ae59`.
 - Day 14 commit: `6099271`.
@@ -3188,7 +3313,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - MCP execution backend metadata verified.
 - Five persistent investigation audit records independently verified.
 - Dashboard MCP evidence visibility verified.
-- Full regression suite: 105 automated tests passing.
+- Full regression suite: 129 automated tests passing.
 - Dependency verification: No broken requirements found.
 
 ### Automated Testing Progress
@@ -3199,6 +3324,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 | Day 15 | 61 |
 | Day 16 | 69 |
 | Day 17 | 105 |
+| Day 18 | 129 |
 
 Day 16 introduced eight additional automated tests.
 
@@ -3213,6 +3339,8 @@ Day 17 introduced:
 Day 17 increased the automated test count from 69 to 105.
 
 This represents approximately a 52.2% increase compared with Day 16.
+
+Day 18 added 24 IAM policy tests, increasing the count from 105 to 129 (approximately 22.9%).
 
 Test count does not independently measure code coverage or comprehensive security assurance.
 
