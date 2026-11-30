@@ -1,9 +1,18 @@
+"""
+SentinelAI - Unified SOC Pipeline
+
+Supports synthetic CloudTrail datasets and optional AWS
+CloudTrail ingestion with controlled investigation routing.
+"""
+
 import json
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
 from src.agents.agentic_workflow import run_agentic_investigation
+from src.aws_config import AWSConfig, load_aws_config
+from src.cloudtrail_ingestion import fetch_cloudtrail_events
 from src.cloudtrail_parser import parse_cloudtrail_logs
 from src.detector import detect_brute_force
 from src.iam_parser import parse_iam_events
@@ -41,21 +50,44 @@ def normalize_iam_alert(alert: dict) -> dict:
     }
 
 
-def investigate_alert(alert: dict, audit_file_path) -> dict:
+def manual_review(alert: dict, reason: str) -> dict:
+    """Create a manual review result without executing tools."""
+
+    return {
+        "alert_id": alert["alert_id"],
+        "status": "manual_review_required",
+        "reason": reason,
+        "selection": None,
+        "tool_execution": None,
+        "investigation_state": None,
+    }
+
+
+def investigate_alert(
+    alert: dict,
+    audit_file_path,
+    *,
+    data_source="synthetic",
+) -> dict:
     """Route supported alerts to controlled investigations."""
 
+    # AWS evidence must not be investigated using tools
+    # that currently read synthetic datasets.
+
+    if data_source != "synthetic":
+        return manual_review(
+            alert,
+            "Automated investigation is disabled for "
+            "non-synthetic evidence until secure live "
+            "evidence binding is implemented.",
+        )
+
     if alert["alert_type"] != "BRUTE_FORCE":
-        return {
-            "alert_id": alert["alert_id"],
-            "status": "manual_review_required",
-            "reason": (
-                "No approved automated investigation "
-                "tool is available for this alert type."
-            ),
-            "selection": None,
-            "tool_execution": None,
-            "investigation_state": None,
-        }
+        return manual_review(
+            alert,
+            "No approved automated investigation "
+            "tool is available for this alert type.",
+        )
 
     try:
         result = run_agentic_investigation(
@@ -152,24 +184,82 @@ def save_soc_results(results: dict, output_path) -> Path:
 def run_soc_pipeline(
     output_path=SOC_RESULTS_PATH,
     audit_file_path=AUDIT_LOG_PATH,
+    *,
+    config: AWSConfig | None = None,
 ) -> dict:
     """Run detection, investigation, and SOC result export."""
+
+    if config is None:
+        config = load_aws_config()
+
+    if not isinstance(config, AWSConfig):
+        raise TypeError(
+            "SOC pipeline requires a validated AWSConfig."
+        )
 
     run_id = str(uuid4())
     started_at = datetime.now(timezone.utc).isoformat()
 
-    # Phase 1: Parse authentication events.
-    login_events = parse_cloudtrail_logs()
+    # Phase 1: Select and parse the configured data source.
+
+    if config.aws_enabled:
+
+        # Retrieve CloudTrail records once and share them
+        # between the login and IAM parsers.
+        #
+        # Retrieval errors propagate to the caller.
+        # Never fall back to synthetic evidence.
+
+        records = fetch_cloudtrail_events(config)
+
+        if not isinstance(records, list):
+            raise ValueError(
+                "AWS ingestion must return a list of records."
+            )
+
+        login_events = parse_cloudtrail_logs(
+            records=records,
+        )
+
+        iam_events = parse_iam_events(
+            records=records,
+        )
+
+        source_label = "Live AWS CloudTrail logs"
+
+        source_metadata = {
+            "mode": "aws",
+            "region": config.region,
+            "lookback_hours": config.lookback_hours,
+            "max_events": config.max_events,
+            "retrieved_records": len(records),
+            "event_limit_reached": (
+                len(records) >= config.max_events
+            ),
+            "investigation_policy": "manual_review_only",
+        }
+
+    else:
+
+        login_events = parse_cloudtrail_logs()
+        iam_events = parse_iam_events()
+
+        source_label = "Synthetic AWS CloudTrail logs"
+
+        source_metadata = {
+            "mode": "synthetic",
+            "investigation_policy": "controlled_read_only",
+        }
 
     # Phase 2: Detect brute-force activity.
+
     brute_force_alerts = detect_brute_force(
         events=login_events,
         save_alerts=False,
         return_alerts=True,
     )
 
-    # Phase 3: Parse and detect IAM activity.
-    iam_events = parse_iam_events()
+    # Phase 3: Detect suspicious IAM activity.
 
     iam_findings = detect_suspicious_iam_activity(
         iam_events
@@ -181,20 +271,34 @@ def run_soc_pipeline(
     ]
 
     # Phase 4: Combine current-run alerts.
+
     alerts = brute_force_alerts + iam_alerts
 
-    # Phase 5: Route alerts for investigation.
+    # Phase 5: Route alerts according to evidence source.
+
     investigations = []
 
     for alert in alerts:
-        investigation = investigate_alert(
-            alert,
-            audit_file_path,
-        )
+
+        if config.aws_enabled:
+
+            investigation = investigate_alert(
+                alert,
+                audit_file_path,
+                data_source="aws",
+            )
+
+        else:
+
+            investigation = investigate_alert(
+                alert,
+                audit_file_path,
+            )
 
         investigations.append(investigation)
 
-    # Phase 6: Build the SOC snapshot.
+    # Phase 6: Build the source-labeled SOC snapshot.
+
     results = {
         "schema_version": "1.0",
         "run_id": run_id,
@@ -202,7 +306,9 @@ def run_soc_pipeline(
         "completed_at": datetime.now(
             timezone.utc
         ).isoformat(),
-        "data_source": "Synthetic AWS CloudTrail logs",
+
+        "data_source": source_label,
+        "source_metadata": source_metadata,
 
         "event_counts": {
             "login_events": len(login_events),
@@ -219,6 +325,7 @@ def run_soc_pipeline(
     }
 
     # Phase 7: Export dashboard results.
+
     saved_path = save_soc_results(
         results,
         output_path,
@@ -227,6 +334,7 @@ def run_soc_pipeline(
     print("\n" + "=" * 55)
     print("SentinelAI - Unified SOC Pipeline")
     print("=" * 55)
+    print(f"Data source: {source_label}")
     print(json.dumps(results["summary"], indent=4))
     print(f"\nSOC results saved: {saved_path}")
 

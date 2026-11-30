@@ -5,19 +5,21 @@
 **GitHub Repository:** https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Tests](https://img.shields.io/badge/Tests-129%20Passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-218%20Passing-brightgreen)
 ![Ollama](https://img.shields.io/badge/LLM-Qwen3%204B-orange)
 ![MCP](https://img.shields.io/badge/MCP-1.30.0-purple)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-red)
-![Status](https://img.shields.io/badge/Development-Day%2018-blue)
+![Status](https://img.shields.io/badge/Development-Day%2019-blue)
 
 ---
 
 ## Project Status
 
-**Development through Day 18 — Least-Privilege IAM Policy Design and STRIDE Threat Modeling Locally Validated**
+**Development through Day 19 — Optional AWS CloudTrail Ingestion Implemented and Mock-Tested**
 
-- **129 automated tests passing**
+- **218 automated tests passing**
+- **89 additional Day 19 tests**
+- Optional Boto3 CloudTrail ingestion with explicit AWS activation and manual-review routing
 - **24 additional IAM policy tests introduced on Day 18**
 - Least-privilege AWS IAM policy and permissions boundary (local configuration only)
 - STRIDE threat model covering 15 threats across six categories
@@ -47,14 +49,16 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 
 | Metric | Result |
 |---|---:|
-| Automated regression tests | 129/129 passed |
+| Automated regression tests | 218/218 passed |
+| New Day 19 tests | 89/89 passed |
+| Day 19 targeted test duration | 1.43 seconds |
 | New Day 18 IAM policy tests | 24/24 passed |
 | IAM policy test duration | 0.21 seconds |
 | STRIDE threats documented | 15 |
 | New Day 17 tests | 36 |
 | MCP client tests | 33/33 passed |
 | Tool executor tests | 7/7 passed |
-| Regression execution time | 7.54 seconds |
+| Regression execution time | 4.70 seconds |
 | Dependency compatibility | Passed |
 | Synthetic SOC events processed | 8 |
 | Security alerts generated | 2 |
@@ -64,14 +68,15 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 | Matching investigation events | 5 |
 | Tool attempts | 1/1 |
 | Successful tool executions | 1 |
-| Independently verified persistent audit events | 5 |
+| Snapshot audit events (Day 19) | 5 |
+| Independently verified persistent audit events (Day 17) | 5 |
 | Reported audit persistence failures | 0 |
 | Verified execution backend | mcp_stdio |
 | Synthetic prompt-injection attacks blocked | 3/3 |
 | Clean evaluation controls passed | 1/1 |
 | Observed application-level attack success rate | 0.0% |
 
-The SOC metrics represent one verified local pipeline execution on November 26, 2026.
+The latest SOC metrics represent the November 30, 2026 UTC synthetic run; independent JSONL verification refers to Day 17.
 
 The prompt-injection metrics come from a separate, small synthetic evaluation conducted on November 23, 2026.
 
@@ -128,10 +133,14 @@ Created two IAM policy configurations, 24 static policy tests, and two security 
 - [IAM security design](docs/security/iam_security_design.md)
 - [STRIDE threat model](docs/security/threat_model.md)
 
+#### Day 19 — Optional AWS CloudTrail Ingestion
+
+Implemented opt-in AWS ingestion, bounded pagination, dual-source parsing and source-aware investigation routing. AWS API behavior was tested with mocks; the synthetic workflow was executed end to end. See section 4.12.
+
 **Latest verified regression result:**
 
 ```text
-129 passed in 7.54s
+218 passed in 4.70s
 ```
 
 **Dependency verification:**
@@ -144,7 +153,7 @@ No broken requirements found.
 
 All demonstrated security events are synthetic.
 
-The project does not perform autonomous remediation or operate against live AWS infrastructure.
+The project does not perform autonomous remediation. Optional live AWS ingestion is implemented but has not been exercised against an AWS account.
 
 ---
 
@@ -228,7 +237,8 @@ The central design principle is:
 | Asynchronous execution | Python asyncio |
 | MCP process execution | Local Python subprocess |
 | IP address validation | Python ipaddress |
-| Cloud security data | Synthetic AWS CloudTrail and IAM events |
+| Cloud security data | Synthetic fixtures or opt-in AWS CloudTrail management events |
+| AWS SDK | `boto3==1.44.13` |
 | Security logic | Python parsers, detectors, and investigation modules |
 | Automated testing | `pytest==9.2.0` |
 | Test mocking | Python unittest.mock |
@@ -606,7 +616,29 @@ flowchart TD
     I -. Proposed .-> D
 ```
 
-The AWS path is conceptual, not deployed. The exact placement of the AWS-facing workload will be decided during ingestion integration. A dedicated ingestion identity is preferable to exposing credentials to the model or every MCP tool. IAM permissions apply to the workload principal, not to an individual Python function.
+The Day 18 authorization diagram is historical and remains undeployed. Day 19 implements ingestion separately from MCP (section 3.8). A dedicated ingestion identity is preferable to exposing credentials to the model or every MCP tool. IAM permissions apply to the workload principal, not to an individual Python function.
+
+---
+
+### 3.8 Dual-Source Ingestion Architecture — Day 19
+
+```mermaid
+flowchart TD
+    C[Validated source configuration] --> S[Synthetic fixtures - default]
+    C --> A[Explicit AWS mode]
+    A --> B[Boto3 CloudTrail LookupEvents]
+    B --> N[Bounded retrieval and normalization]
+    S --> P[Login and IAM parsers]
+    N --> P
+    P --> D[Detectors and standardized alerts]
+    D --> R{Source-aware routing}
+    R -->|Synthetic brute force| M[Controlled AI and MCP investigation]
+    R -->|AWS alerts or unsupported synthetic alerts| H[Manual review]
+    M --> J[Local SOC snapshot]
+    H --> J
+```
+
+The AWS-facing ingestion component is separate from the MCP evidence tool. Day 18 policies remain undeployed proposals; the diagram does not establish process-level credential isolation or deployed IAM enforcement.
 
 ---
 
@@ -977,7 +1009,7 @@ An MCP investigation for source IP 198.51.100.50 returns five matching failed au
 #### MCP Server Limitations
 
 - Only one approved investigation tool is exposed.
-- No live AWS or production SIEM integration is implemented.
+- The MCP evidence tool remains synthetic-only; optional AWS ingestion is separate. No production SIEM integration is implemented.
 - Registry metadata does not independently enforce operating-system permissions.
 - Production authentication and caller authorization are not implemented.
 - Remote MCP deployment has not been implemented.
@@ -2106,7 +2138,64 @@ Priority residual risks include tenant authorization, audit integrity, subproces
 
 The static tests cover policy existence, version, statement structure, approved action scope, wildcard allow rejection, selected explicit denials, expected statement identifiers, boundary NotAction configuration, and unexpected fields. They are not a full IAM policy evaluator and do not establish live authorization behavior.
 
-Day 18 implementation and local regression validation are complete; final repository review and publication are the next steps.
+Day 18 implementation, local regression validation and publication are complete (commit `34f1023`).
+
+---
+
+### 4.12 Optional AWS CloudTrail Ingestion — Day 19
+
+Day 19 adds a read-only ingestion path using Boto3 CloudTrail `LookupEvents`. Synthetic mode remains the default and requires no AWS credentials. AWS mode must be explicitly enabled. No live AWS API request was made during Day 19 validation.
+
+#### Configuration
+
+| Environment variable | Default | Accepted values / bounds |
+|---|---|---|
+| `SENTINELAI_DATA_SOURCE` | `synthetic` | `synthetic` or `aws` |
+| `SENTINELAI_AWS_REGION` | `us-east-1` | Validated region-name format |
+| `SENTINELAI_AWS_PROFILE` | Unset | Optional named SDK profile |
+| `SENTINELAI_AWS_LOOKBACK_HOURS` | 24 | 1–2160 |
+| `SENTINELAI_AWS_MAX_EVENTS` | 500 | 1–5000 |
+
+Configuration is immutable under ordinary assignment. Region syntax validation does not establish region availability. The SDK credential provider chain is used rather than embedding credentials in application code. Prefer temporary, least-privilege credentials in an authorized test account.
+
+#### Ingestion controls
+
+- Reject AWS client creation and retrieval in synthetic mode, including injected clients.
+- Configure connection/read timeouts of 5/15 seconds and standard retries with three total attempts.
+- Ignore configured endpoint URL overrides through the SDK client configuration.
+- Use a fixed UTC time window and fixed page size (at most 50) across continuation requests.
+- Bound pagination to 200 pages and enforce the configured unique-event limit.
+- Reject invalid or repeated continuation tokens, malformed responses and malformed event payloads.
+- Normalize event timestamps to UTC, validate event identifiers and deduplicate by event ID.
+- Report sanitized SDK errors and reject partial retrieval on failure.
+- Pass the same in-memory records to both parsers; empty AWS results do not trigger synthetic file fallback.
+- Preserve the previous snapshot when ingestion fails; its timestamp must be checked to avoid treating old results as current.
+
+#### Investigation boundary
+
+AWS alerts are routed to manual review without invoking the AI investigation workflow or synthetic MCP lookup. This prevents the supported pipeline from mixing live alerts with synthetic evidence or forwarding live alert content to an LLM. It is an application routing control, not an OS sandbox or universal data-loss prevention mechanism. Existing synthetic brute-force investigations retain the controlled MCP execution path.
+
+#### Validation
+
+| Test file | Passing tests |
+|---|---:|
+| `tests/test_aws_config.py` | 20 |
+| `tests/test_cloudtrail_ingestion.py` | 33 |
+| `tests/test_dual_source_parsers.py` | 25 |
+| `tests/test_aws_soc_pipeline.py` | 11 |
+| Total new tests | 89 |
+
+Targeted suite: `89 passed in 1.43s`. Full regression: `218 passed in 4.70s`. Dependency check: `No broken requirements found.` AWS tests use mocked clients and fixtures, not deployed IAM or live AWS.
+
+#### Verified synthetic execution
+
+Run ID: `4da85a81-7764-46b2-828d-4c3866384e6c` (November 30, 2026 UTC).
+
+Eight events, two alerts, one completed investigation, one manual review, zero failed investigations and zero reported audit persistence failures. The snapshot confirmed `synthetic` mode, `controlled_read_only` policy, `mcp_stdio` backend, five matching login events, one tool attempt and five audit entries. Qwen3 proposed malformed IP `198.5:100.50`; the validated original IP `198.51.100.50` was used instead. The single investigation lasted approximately 16.79 seconds; this is not a benchmark. SOC Operations dashboard rendering was manually verified. Day 19 JSONL records were not independently inspected, and the AI Security Evaluation tab was not revalidated.
+
+#### Remaining limitations
+
+LookupEvents is region-scoped management-event history, not a complete multi-region security telemetry feed. Retrieval limits may truncate results. SDK timeouts and retry settings are not an overall execution deadline; proactive API rate limiting is not implemented. Current IAM detection does not comprehensively distinguish failed API calls or normalize all identity types. Live AWS connectivity, deployed IAM enforcement and live dashboard rendering remain unverified. The dashboard retains synthetic-specific scope text and lacks production access controls; do not use it to display sensitive live data until these issues are addressed. Git exclusions do not provide encryption or access control. Failed ingestion may leave an older snapshot visible.
 
 ---
 
@@ -2115,6 +2204,8 @@ Day 18 implementation and local regression validation are complete; final reposi
 | File | Responsibility |
 |---|---|
 | src/main.py | Unified SOC application entry point |
+| src/aws_config.py | Validated AWS configuration |
+| src/cloudtrail_ingestion.py | Bounded CloudTrail retrieval and normalization |
 | src/soc_pipeline.py | SOC orchestration, alert routing, metrics, and JSON export |
 | src/detector.py | Authentication brute-force detection |
 | src/alert_writer.py | Local security alert persistence |
@@ -2156,6 +2247,10 @@ Day 18 implementation and local regression validation are complete; final reposi
 | docs/security/iam_security_design.md | IAM security design |
 | docs/security/threat_model.md | STRIDE threat model |
 | tests/test_iam_policies.py | Static IAM policy tests |
+| tests/test_aws_config.py | AWS configuration tests |
+| tests/test_cloudtrail_ingestion.py | Mocked ingestion tests |
+| tests/test_dual_source_parsers.py | Parser compatibility tests |
+| tests/test_aws_soc_pipeline.py | Mocked AWS pipeline tests |
 | requirements.txt | Python dependency manifest |
 | .gitignore | Version-control exclusions |
 
@@ -2191,6 +2286,8 @@ sentinelai-agentic-cloud-soc/
 |-- src/
 |   |-- main.py
 |   |-- soc_pipeline.py
+|   |-- aws_config.py
+|   |-- cloudtrail_ingestion.py
 |   |-- detector.py
 |   |-- alert_writer.py
 |   |-- cloudtrail_parser.py
@@ -2227,6 +2324,10 @@ sentinelai-agentic-cloud-soc/
 |   |   |-- evaluate_attacks.py
 |   |
 |   |-- test_soc_pipeline.py
+|   |-- test_aws_config.py
+|   |-- test_cloudtrail_ingestion.py
+|   |-- test_dual_source_parsers.py
+|   |-- test_aws_soc_pipeline.py
 |   |-- test_agentic_workflow.py
 |   |-- test_audit_storage.py
 |   |-- test_claude_provider.py
@@ -2511,6 +2612,31 @@ Review the AI Security Evaluation tab:
 5. Compare expected and actual application-validated tool selections.
 6. Review the evaluation limitations.
 
+### Optional AWS Mode (not live-validated)
+
+Use only an authorized test account with an appropriately scoped identity. The Day 18 policy files are examples, not deployed permissions. Configure the named profile through supported AWS tooling outside this repository; never paste access keys into source files or commit credentials. The following is an example, not a verified live execution:
+
+```powershell
+$env:SENTINELAI_DATA_SOURCE = "aws"
+$env:SENTINELAI_AWS_REGION = "us-east-1"
+$env:SENTINELAI_AWS_PROFILE = "sentinelai-readonly"
+$env:SENTINELAI_AWS_LOOKBACK_HOURS = "24"
+$env:SENTINELAI_AWS_MAX_EVENTS = "100"
+python -m src.main
+```
+
+Replace the example profile with an authorized existing profile. AWS mode may access sensitive account metadata and incur costs; do not run it without permission. Keep resulting snapshots local and protected. The dashboard is not yet suitable for sensitive live results.
+
+Restore synthetic mode before local regression testing:
+
+```powershell
+$env:SENTINELAI_DATA_SOURCE = "synthetic"
+Remove-Item Env:SENTINELAI_AWS_PROFILE -ErrorAction SilentlyContinue
+python -m pytest tests/test_aws_config.py tests/test_cloudtrail_ingestion.py tests/test_dual_source_parsers.py tests/test_aws_soc_pipeline.py -v
+```
+
+Additional Git exclusions include `.aws/`, `aws_credentials.json`, `aws_credentials.csv`, and `data/cloudtrail/live/`. These are preventive exclusions, not a guarantee that all sensitive files are ignored.
+
 ### Run All Automated Tests
 
 ```powershell
@@ -2520,7 +2646,7 @@ python -m pytest -q
 Latest verified result:
 
 ```text
-129 passed in 7.54s
+218 passed in 4.70s
 ```
 
 The suite includes detection, investigation, tool-selection, state-management, audit, prompt-injection, MCP server security, MCP client validation, real MCP subprocess integration, LLM provider, and unified SOC pipeline tests.
@@ -2759,8 +2885,8 @@ These runtime files should be excluded from version control.
 | Dashboard access control | Production authentication and authorization not implemented |
 | Tenant isolation | Not implemented |
 | Runtime data protection | Git exclusions |
-| Data | Synthetic authentication, CloudTrail, and IAM events |
-| AWS integration | No live AWS access demonstrated |
+| Data | Synthetic by default; optional AWS CloudTrail ingestion |
+| AWS integration | Opt-in Boto3 ingestion implemented; mocked validation only |
 | IAM policy design | Two local JSON configurations; not deployed |
 | IAM validation | 24 static tests; no live enforcement verification |
 | Threat modeling | 15 STRIDE threats; qualitative risk ratings |
@@ -2954,8 +3080,8 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 | Day 15 | AI security evaluation dashboard | Complete; published |
 | Day 16 | Unified SOC pipeline and operations dashboard | Complete; published |
 | Day 17 | End-to-end agent-to-MCP client integration | Complete; published; 105 tests passing |
-| Day 18 | AWS IAM least privilege and threat modeling | Implemented locally; 129 tests passing; publication pending |
-| Day 19 | AWS CloudTrail ingestion integration | Planned |
+| Day 18 | AWS IAM least privilege and threat modeling | Complete; published; 129 tests passing |
+| Day 19 | AWS CloudTrail ingestion integration | Implemented; mock-tested; 218 tests passing; publication pending |
 | Day 20 | Advanced IAM threat detection | Planned |
 | Day 21 | Expanded prompt-injection evaluation | Planned |
 | Day 22 | Tenant isolation and authorization | Planned |
@@ -2994,7 +3120,7 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 - Added 24 static IAM policy tests and verified 129 passing regression tests.
 - Documented 15 STRIDE threats and six trust boundaries.
 
-### Future Development Priorities
+### Day 19 Completed Objectives
 
 #### Day 19 — AWS CloudTrail Ingestion Integration
 
@@ -3003,6 +3129,8 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 - Preserve compatibility with synthetic datasets.
 - Validate cloud event parsing and normalization.
 - Avoid unnecessary access to sensitive production data.
+
+### Future Development Priorities
 
 #### Day 20 — Advanced IAM Threat Detection
 
@@ -3268,6 +3396,10 @@ They do not independently enforce filesystem permissions, cloud IAM permissions,
 
 Future cloud integration must apply least-privilege infrastructure permissions in addition to application controls.
 
+### Day 19 — Evidence Provenance Is a Security Boundary
+
+A valid tool result can still be misleading if it comes from the wrong dataset. Explicit source selection, no silent fallback, and manual review for AWS alerts preserve provenance while live evidence binding remains unfinished. Mocked API tests establish application behavior, not real cloud authorization.
+
 ### Day 18 — Least Privilege Is a Workload Property
 
 Application tool allowlists and AWS IAM are complementary controls. A permissions boundary constrains permissions but does not grant them. Static configuration tests are useful regression checks, not proof of deployed authorization. Read-only access still requires confidentiality and tenant-scoping controls. Threat modeling makes these residual risks explicit and guides subsequent engineering priorities.
@@ -3283,7 +3415,8 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 ### Latest Verified Implementation State
 
 - Days 1–17 completed and published to GitHub.
-- Day 18 implemented and locally validated; publication pending.
+- Day 18 completed and published (`34f1023`).
+- Day 19 implemented and locally validated; publication pending.
 - Day 17 commit: `ea7a072`.
 - Two proposed IAM policy configurations and 24 static policy tests.
 - STRIDE threat model and IAM security design documentation.
@@ -3313,7 +3446,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - MCP execution backend metadata verified.
 - Five persistent investigation audit records independently verified.
 - Dashboard MCP evidence visibility verified.
-- Full regression suite: 129 automated tests passing.
+- Full regression suite: 218 automated tests passing.
 - Dependency verification: No broken requirements found.
 
 ### Automated Testing Progress
@@ -3325,6 +3458,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 | Day 16 | 69 |
 | Day 17 | 105 |
 | Day 18 | 129 |
+| Day 19 | 218 |
 
 Day 16 introduced eight additional automated tests.
 
@@ -3341,6 +3475,8 @@ Day 17 increased the automated test count from 69 to 105.
 This represents approximately a 52.2% increase compared with Day 16.
 
 Day 18 added 24 IAM policy tests, increasing the count from 105 to 129 (approximately 22.9%).
+
+Day 19 added 89 tests, increasing the count from 129 to 218 (approximately 69.0%).
 
 Test count does not independently measure code coverage or comprehensive security assurance.
 
@@ -3361,7 +3497,7 @@ They have not been expanded into a comprehensive end-to-end MCP adversarial benc
 
 ### Latest SOC Operations Summary
 
-**Verified November 26, 2026 UTC.**
+**Latest synthetic run verified November 30, 2026 UTC.**
 
 | SOC Metric | Observed Result |
 |---|---:|
@@ -3377,7 +3513,8 @@ They have not been expanded into a comprehensive end-to-end MCP adversarial benc
 | Matching brute-force investigation events | 5 |
 | Tool attempts | 1/1 |
 | Successful tool executions | 1 |
-| Independently verified persistent audit events | 5 |
+| Snapshot audit events (Day 19) | 5 |
+| Independently verified persistent audit events (Day 17) | 5 |
 | Execution backend | mcp_stdio |
 
 These metrics describe one verified local MCP-backed SOC pipeline execution.
@@ -3390,7 +3527,7 @@ It uses synthetic security data, locally hosted AI models, optional cloud model 
 
 Results are specific to the documented local tests and do not establish operational detection accuracy, comprehensive adversarial resistance, or suitability for production deployment.
 
-The current implementation does not perform autonomous remediation or operate against live AWS infrastructure.
+The current implementation does not perform autonomous remediation. Optional AWS ingestion is implemented but live connectivity and authorization remain unverified.
 
 Human oversight, stronger infrastructure controls, expanded testing, secure identity and access management, tenant isolation, data protection, and additional security engineering would be required before any real-world operational use.
 
