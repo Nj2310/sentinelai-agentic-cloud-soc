@@ -2,7 +2,8 @@
 SentinelAI - Secure AWS Configuration
 
 Provides validated configuration for optional AWS CloudTrail
-ingestion without storing or retrieving AWS credentials.
+ingestion and controlled synthetic dataset selection without
+storing or retrieving AWS credentials.
 """
 
 import os
@@ -11,6 +12,8 @@ from dataclasses import dataclass
 
 
 DEFAULT_DATA_SOURCE = "synthetic"
+DEFAULT_SYNTHETIC_DATASET = "baseline"
+
 DEFAULT_AWS_REGION = "us-east-1"
 DEFAULT_LOOKBACK_HOURS = 24
 DEFAULT_MAX_EVENTS = 500
@@ -18,7 +21,15 @@ DEFAULT_MAX_EVENTS = 500
 MAX_LOOKBACK_HOURS = 2160
 MAX_ALLOWED_EVENTS = 5000
 
-SUPPORTED_DATA_SOURCES = {"synthetic", "aws"}
+SUPPORTED_DATA_SOURCES = frozenset({
+    "synthetic",
+    "aws",
+})
+
+SUPPORTED_SYNTHETIC_DATASETS = frozenset({
+    "baseline",
+    "advanced",
+})
 
 
 class AWSConfigurationError(ValueError):
@@ -34,13 +45,36 @@ class AWSConfig:
     profile: str | None = None
     lookback_hours: int = DEFAULT_LOOKBACK_HOURS
     max_events: int = DEFAULT_MAX_EVENTS
+    synthetic_dataset: str = DEFAULT_SYNTHETIC_DATASET
 
     def __post_init__(self):
         """Validate configuration during object creation."""
 
-        if self.data_source not in SUPPORTED_DATA_SOURCES:
+        if (
+            not isinstance(self.data_source, str)
+            or self.data_source not in SUPPORTED_DATA_SOURCES
+        ):
             raise AWSConfigurationError(
                 "Data source must be 'synthetic' or 'aws'."
+            )
+
+        if (
+            not isinstance(self.synthetic_dataset, str)
+            or self.synthetic_dataset
+            not in SUPPORTED_SYNTHETIC_DATASETS
+        ):
+            raise AWSConfigurationError(
+                "Synthetic dataset must be "
+                "'baseline' or 'advanced'."
+            )
+
+        if (
+            self.data_source == "aws"
+            and self.synthetic_dataset != DEFAULT_SYNTHETIC_DATASET
+        ):
+            raise AWSConfigurationError(
+                "Advanced synthetic datasets cannot "
+                "be selected in AWS mode."
             )
 
         if not isinstance(self.region, str) or not re.fullmatch(
@@ -100,6 +134,7 @@ def read_integer_setting(name: str, default: int) -> int:
 
     try:
         return int(raw_value.strip())
+
     except ValueError:
         raise AWSConfigurationError(
             f"{name} must contain a valid integer."
@@ -112,6 +147,11 @@ def load_aws_config() -> AWSConfig:
     data_source = os.getenv(
         "SENTINELAI_DATA_SOURCE",
         DEFAULT_DATA_SOURCE,
+    ).strip().lower()
+
+    synthetic_dataset = os.getenv(
+        "SENTINELAI_SYNTHETIC_DATASET",
+        DEFAULT_SYNTHETIC_DATASET,
     ).strip().lower()
 
     region = os.getenv(
@@ -140,4 +180,5 @@ def load_aws_config() -> AWSConfig:
         profile=profile,
         lookback_hours=lookback_hours,
         max_events=max_events,
+        synthetic_dataset=synthetic_dataset,
     )

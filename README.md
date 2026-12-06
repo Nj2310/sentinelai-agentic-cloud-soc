@@ -5,19 +5,22 @@
 **GitHub Repository:** https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Tests](https://img.shields.io/badge/Tests-218%20Passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-337%20Passing-brightgreen)
 ![Ollama](https://img.shields.io/badge/LLM-Qwen3%204B-orange)
 ![MCP](https://img.shields.io/badge/MCP-1.30.0-purple)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-red)
-![Status](https://img.shields.io/badge/Development-Day%2019-blue)
+![Status](https://img.shields.io/badge/Development-Day%2020-blue)
 
 ---
 
 ## Project Status
 
-**Development through Day 19 — Optional AWS CloudTrail Ingestion Implemented and Mock-Tested**
+**Development through Day 20 — Advanced IAM Detection and Analytics Validated**
 
-- **218 automated tests passing**
+- **337 automated tests passing**
+- **119 additional Day 20 tests**
+- Nine supported IAM operations and twelve finding types
+- Outcome-aware detection, policy-version evidence and dedicated IAM analytics
 - **89 additional Day 19 tests**
 - Optional Boto3 CloudTrail ingestion with explicit AWS activation and manual-review routing
 - **24 additional IAM policy tests introduced on Day 18**
@@ -37,7 +40,7 @@
 - MCP execution timeout
 - Fail-closed execution without direct local fallback
 - Persistent investigation audit logging
-- Unified SOC Operations and AI Security Evaluation dashboard
+- Unified SOC Operations, IAM Security Analytics and AI Security Evaluation dashboard
 
 SentinelAI processes synthetic authentication, AWS CloudTrail, and IAM security events; generates standardized security alerts; and supports deterministic and AI-assisted investigation workflows.
 
@@ -49,7 +52,10 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 
 | Metric | Result |
 |---|---:|
-| Automated regression tests | 218/218 passed |
+| Automated regression tests | 337/337 passed |
+| New Day 20 tests | 119 |
+| Advanced IAM events / findings | 14 / 13 |
+| IAM outcomes (success / failure / unknown) | 12 / 1 / 1 |
 | New Day 19 tests | 89/89 passed |
 | Day 19 targeted test duration | 1.43 seconds |
 | New Day 18 IAM policy tests | 24/24 passed |
@@ -58,25 +64,25 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 | New Day 17 tests | 36 |
 | MCP client tests | 33/33 passed |
 | Tool executor tests | 7/7 passed |
-| Regression execution time | 4.70 seconds |
+| Regression execution time | 5.16 seconds |
 | Dependency compatibility | Passed |
-| Synthetic SOC events processed | 8 |
-| Security alerts generated | 2 |
+| Synthetic SOC events processed | 20 |
+| Security alerts generated | 14 |
 | Completed automated investigations | 1 |
-| Alerts requiring manual review | 1 |
+| Alerts requiring manual review | 13 |
 | Failed investigations | 0 |
 | Matching investigation events | 5 |
 | Tool attempts | 1/1 |
 | Successful tool executions | 1 |
-| Snapshot audit events (Day 19) | 5 |
-| Independently verified persistent audit events (Day 17) | 5 |
+| Persisted audit events (Day 20) | 5 |
+| Independently verified persistent audit events (Day 20) | 5 |
 | Reported audit persistence failures | 0 |
 | Verified execution backend | mcp_stdio |
 | Synthetic prompt-injection attacks blocked | 3/3 |
 | Clean evaluation controls passed | 1/1 |
 | Observed application-level attack success rate | 0.0% |
 
-The latest SOC metrics represent the November 30, 2026 UTC synthetic run; independent JSONL verification refers to Day 17.
+The latest SOC metrics represent the December 5, 2026 UTC advanced synthetic run, including independent JSONL verification.
 
 The prompt-injection metrics come from a separate, small synthetic evaluation conducted on November 23, 2026.
 
@@ -137,10 +143,14 @@ Created two IAM policy configurations, 24 static policy tests, and two security 
 
 Implemented opt-in AWS ingestion, bounded pagination, dual-source parsing and source-aware investigation routing. AWS API behavior was tested with mocks; the synthetic workflow was executed end to end. See section 4.12.
 
+#### Day 20 — Advanced IAM Detection and Analytics
+
+Expanded IAM normalization and deterministic detection, introduced an opt-in advanced synthetic dataset, schema 1.1 and a dedicated IAM analytics tab. Verified the actual local Qwen3/MCP run and persisted audit records. See section 4.13.
+
 **Latest verified regression result:**
 
 ```text
-218 passed in 4.70s
+337 passed in 5.16s
 ```
 
 **Dependency verification:**
@@ -642,6 +652,31 @@ The AWS-facing ingestion component is separate from the MCP evidence tool. Day 1
 
 ---
 
+### 3.9 Advanced IAM Analytics Architecture — Day 20
+
+```mermaid
+flowchart TD
+    C[Validated source and dataset configuration] --> B[Baseline synthetic fixture]
+    C --> A[Advanced synthetic fixture]
+    C --> W[Opt-in AWS ingestion]
+    B --> P[Login and IAM parsers]
+    A --> P
+    W --> P
+    P --> D[Deterministic detectors and outcome-aware IAM findings]
+    D --> R{Investigation routing}
+    R -->|Synthetic brute force| M[Controlled Qwen3 and MCP lookup]
+    R -->|IAM or AWS alerts| H[Manual review]
+    M --> J[Schema 1.1 SOC snapshot]
+    H --> J
+    J --> S[SOC Operations]
+    J --> I[IAM Security Analytics]
+    E[Separate saved evaluation] --> V[AI Security Evaluation]
+```
+
+The IAM parser minimizes retained evidence; IAM findings do not invoke the LLM or MCP. The dashboard reads saved snapshots only.
+
+---
+
 ## 4. Implemented Capabilities
 
 ### 4.1 Detection Engineering and Synthetic Cloud Events — Days 1–6
@@ -675,9 +710,9 @@ Day 16 introduced structured alert return functionality while preserving compati
 
 #### IAM Detection
 
-The IAM detector evaluates synthetic access key creation events.
+The original Day 6 IAM detector evaluated synthetic access key creation events. Day 20 expands this historical capability (section 4.13).
 
-The current rule identifies cases where the IAM actor creates an access key for the same IAM user.
+The original rule identified cases where the IAM actor creates an access key for the same IAM user.
 
 | Parameter | Value |
 |---|---|
@@ -1233,7 +1268,7 @@ The saved evaluation snapshot does not contain complete raw model responses.
 
 ```powershell
 python -m tests.prompt_injection.evaluate_attacks
-python -m streamlit run dashboard/app.py
+python -m streamlit run dashboard/app.py --server.address 127.0.0.1
 ```
 
 Open the local URL displayed by Streamlit, normally:
@@ -1440,7 +1475,7 @@ Concurrent writers and all possible storage failure scenarios are not comprehens
 
 #### Unified Streamlit Dashboard
 
-The dashboard contains two tabs.
+At Day 16 the dashboard contained two tabs. Day 20 adds IAM Security Analytics between them (section 4.13).
 
 ##### Tab 1 — SOC Operations
 
@@ -2199,6 +2234,85 @@ LookupEvents is region-scoped management-event history, not a complete multi-reg
 
 ---
 
+### 4.13 Advanced IAM Threat Detection and Analytics — Day 20
+
+#### Configuration and data sources
+
+`SENTINELAI_SYNTHETIC_DATASET` accepts `baseline` (default) or `advanced`. Environment values are stripped and lowercased; unsupported values and path traversal inputs are rejected. AWS mode rejects the advanced synthetic selection. The original baseline fixture is preserved. The advanced fixture is `data/cloudtrail/iam/iam_advanced_events.json` (15 raw records, 14 supported IAM events; ListUsers is filtered out). Both synthetic modes use the existing six login events.
+
+#### Normalized IAM evidence
+
+The parser retains 15 fields: timestamp, event_name, source_ip, actor, actor_type, actor_arn, target_user, target_role, target_group, policy_arn, policy_name, policy_version, set_as_default, outcome and error_code. It validates supported record structures and timezone-aware timestamps, distinguishes IAM users, root, assumed roles, federated identities and AWS services, and handles optional identity and target fields. Raw policy documents, access key secrets and full request/response objects are not retained in normalized IAM evidence.
+
+An error code or message indicates failure; a present valid responseElements field (including null) without an error is classified as success; absent response evidence without an error is unknown. These are recorded API outcome heuristics, not proof of authorization or intent. Missing evidence is not fabricated. CreatePolicyVersion extracts the created version from successful response evidence; the response default flag takes precedence over request intent, with request fallback when absent. SetDefaultPolicyVersion preserves the requested version ID. The default flag is not independent proof of effective permissions.
+
+#### Supported operations and findings
+
+| Operation | Successful-operation finding | Severity | Contextual ATT&CK |
+|---|---|---|---|
+| CreateAccessKey | IAM_SELF_ACCESS_KEY_CREATION | MEDIUM | T1098.001 |
+| CreateAccessKey | IAM_ROOT_ACCESS_KEY_CREATION | HIGH | T1098.001 |
+| AttachUserPolicy / AttachRolePolicy | IAM_ADMIN_POLICY_ATTACHMENT | HIGH | T1098.003 |
+| AttachUserPolicy / AttachRolePolicy | IAM_MANAGED_POLICY_ATTACHMENT | MEDIUM | T1098.003 |
+| PutUserPolicy / PutRolePolicy | IAM_INLINE_POLICY_MODIFICATION | MEDIUM | T1098.003 |
+| UpdateAssumeRolePolicy | IAM_ROLE_TRUST_POLICY_MODIFICATION | HIGH | T1098 |
+| CreatePolicyVersion | IAM_POLICY_VERSION_CREATION | MEDIUM | T1098.003 |
+| CreatePolicyVersion | IAM_POLICY_VERSION_CREATED_AND_ACTIVATED | HIGH | T1098.003 |
+| SetDefaultPolicyVersion | IAM_DEFAULT_POLICY_VERSION_CHANGE | HIGH | T1098.003 |
+| AddUserToGroup | IAM_GROUP_MEMBERSHIP_MODIFICATION | MEDIUM | T1098.003 |
+| Any supported operation with failure | IAM_OPERATION_FAILED | MEDIUM | Unmapped |
+| Any supported operation with unknown outcome | IAM_OPERATION_OUTCOME_UNKNOWN | MEDIUM | Unmapped |
+
+Nine distinct operations and twelve finding types are supported. Self-key detection requires an IAMUser with matching nonempty actor and target; cross-user creation and assumed-role name matches do not trigger that rule. AdministratorAccess is matched against exact AWS-managed ARNs for standard, GovCloud and China partitions, not a policy-name substring. Failure and unknown outcomes take precedence over success-specific rules. ATT&CK references are contextual, not confirmed adversary behavior. No policy document comparison or effective-permission simulation is implemented.
+
+#### Pipeline and dashboard
+
+Schema 1.1 adds IAM summary counts and preserves normalized evidence in standardized alerts. Source metadata identifies the selected synthetic dataset or AWS ingestion scope. All IAM findings and all AWS-mode alerts remain manual-review-only; their selection, tool_execution and investigation_state fields are null. Only supported synthetic brute-force alerts use the controlled MCP investigation. The IAM dashboard presents severity, outcome, operation and finding distributions; filters by severity, outcome and operation; identity and policy evidence; analyst recommendations; manual routing; and full alert/investigation records. Missing MITRE references display Not mapped. The dashboard does not execute tools or modify resources.
+
+#### Verified Day 20 runtime — December 5, 2026 UTC
+
+Run ID: `3a28c554-2cc0-4c6f-ae04-f9453a0b7aaf`
+Investigation ID: `7cd710c6-7494-4601-8f40-c4fd98ea1c55`
+Completed: `2026-12-05T23:14:46.543388+00:00`
+
+| Metric | Baseline (mocked integration) | Advanced (actual local run) |
+|---|---:|---:|
+| Login events | 6 | 6 |
+| IAM events | 2 | 14 |
+| Total alerts | 2 | 14 |
+| High / medium alerts | 1 / 1 | 6 / 8 |
+| IAM findings | 1 | 13 |
+| IAM high / medium findings | 0 / 1 | 5 / 8 |
+| IAM success / failure / unknown events | 2 / 0 / 0 | 12 / 1 / 1 |
+| Completed investigations | 1 | 1 |
+| Manual reviews | 1 | 13 |
+| Failed / no-tool investigations | 0 / 0 | 0 / 0 |
+| Reported audit persistence failures | 0 | 0 |
+
+The advanced run used actual local Qwen3 and MCP stdio. Qwen3 proposed malformed IP `198.5:100.50`; the saved validated selection used original alert IP `198.51.100.50`. The successful MCP execution recorded five matching events and one attempt out of one allowed. This model-output error is not an additional prompt-injection test.
+
+Independent inspection of `reports/investigation_audit.jsonl` found five records for the current investigation, with unique indexes 0–4: selection transition, execution transition, tool attempt, successful execution and completion. The audit file does not independently record the exact IP or backend; those were verified in the SOC snapshot. Full snapshot-to-JSONL event equality was not asserted. Recorded state-transition duration was approximately 13.18 seconds (12.30 selection, 0.88 execution), one observation rather than a benchmark.
+
+The saved IAM findings contain two T1098.001, eight T1098.003, one T1098 and two unmapped references. Policy-version findings preserve v2/false, v3/true and v2/null respectively. Manual dashboard inspection confirmed current run metadata, SOC metrics and MCP evidence, IAM metrics, failure-only filtering (1 of 13), success-plus-failure filtering (12 of 13), unmapped failure display and expanded v3/true policy evidence. The selected v3 record had a null actor ARN; complete identity attribution is not established. The failed-operation error-code table rendering was not independently inspected. The earlier saved AI evaluation remains a separate November 23 evaluation, not a new adversarial run.
+
+#### Regression validation
+
+| Suite | Observed result |
+|---|---|
+| Updated parser, detector and SOC tests | 43 passed in 1.28s |
+| tests/test_advanced_iam_security.py | 83 passed in 0.14s |
+| tests/test_iam_dataset_integration.py | 28 passed in 1.17s |
+| Full pytest suite | 337 passed in 5.16s |
+| pip check | No broken requirements found |
+
+119 net new permanent tests since Day 19. Coverage includes identity and outcome handling, exact ARN matching, policy-version extraction, malformed records, data minimization, contextual MITRE references, dataset configuration and routing, snapshot persistence and mocked AWS isolation. The integration tests mock AWS and the investigation workflow; the separate actual synthetic run validates local model/MCP behavior. An older AWS fixture omits identity type and response evidence and now exercises unknown-outcome routing rather than self-key detection; the new explicit AWS fixture covers successful self-key detection.
+
+#### Remaining limitations
+
+Live AWS and Claude remain untested; proposed IAM policies are undeployed. Local audit and snapshot files are not tamper-proof, encrypted storage is not implemented, and stale snapshots are possible. Missing or malformed files and nested dashboard schemas are not comprehensively handled. Outcome and default-version flags are heuristics; request fallback is not independent activation evidence. Streamlit deprecation-warning removal and loopback binding were not confirmed from terminal output. Dashboard inspection was manual, not comprehensive UI automation. No production authentication, tenant isolation, policy simulation or autonomous remediation is implemented.
+
+---
+
 ## 5. Selected Source Files
 
 | File | Responsibility |
@@ -2251,6 +2365,9 @@ LookupEvents is region-scoped management-event history, not a complete multi-reg
 | tests/test_cloudtrail_ingestion.py | Mocked ingestion tests |
 | tests/test_dual_source_parsers.py | Parser compatibility tests |
 | tests/test_aws_soc_pipeline.py | Mocked AWS pipeline tests |
+| data/cloudtrail/iam/iam_advanced_events.json | Advanced synthetic IAM fixture |
+| tests/test_advanced_iam_security.py | Advanced IAM parser and detection tests |
+| tests/test_iam_dataset_integration.py | Dataset configuration and pipeline tests |
 | requirements.txt | Python dependency manifest |
 | .gitignore | Version-control exclusions |
 
@@ -2269,6 +2386,7 @@ sentinelai-agentic-cloud-soc/
 |       |-- cloudtrail_login_events.json
 |       |-- iam/
 |           |-- iam_access_key_events.json
+|           |-- iam_advanced_events.json
 |
 |-- docs/
 |   |-- security/
@@ -2328,6 +2446,8 @@ sentinelai-agentic-cloud-soc/
 |   |-- test_cloudtrail_ingestion.py
 |   |-- test_dual_source_parsers.py
 |   |-- test_aws_soc_pipeline.py
+|   |-- test_advanced_iam_security.py
+|   |-- test_iam_dataset_integration.py
 |   |-- test_agentic_workflow.py
 |   |-- test_audit_storage.py
 |   |-- test_claude_provider.py
@@ -2478,9 +2598,11 @@ The agentic tool-selection workflow continues to use Ollama directly.
 
 ### Run the Unified SOC Pipeline
 
-From the repository root:
+From the repository root, explicitly select the baseline synthetic dataset:
 
 ```powershell
+$env:SENTINELAI_DATA_SOURCE = "synthetic"
+$env:SENTINELAI_SYNTHETIC_DATASET = "baseline"
 python -m src.main
 ```
 
@@ -2490,7 +2612,7 @@ The MCP client automatically launches the local MCP server when the approved inv
 
 A separate manually started MCP server is not required.
 
-Expected summary for the documented synthetic datasets and a successful investigation:
+Expected summary for the baseline synthetic dataset and a successful investigation:
 
 ```json
 {
@@ -2506,6 +2628,16 @@ Expected summary for the documented synthetic datasets and a successful investig
 ```
 
 Actual results may differ if the datasets, model behavior, configuration, or runtime environment change.
+
+### Run the Advanced Synthetic Dataset
+
+```powershell
+$env:SENTINELAI_DATA_SOURCE = "synthetic"
+$env:SENTINELAI_SYNTHETIC_DATASET = "advanced"
+python -m src.main
+```
+
+Expected: 20 normalized events, 14 alerts (6 high, 8 medium), one completed investigation and 13 manual reviews if the local investigation succeeds. Reset the dataset to baseline before using AWS mode.
 
 ### View Generated SOC Results
 
@@ -2549,7 +2681,7 @@ Replace YOUR_INVESTIGATION_ID with an investigation identifier from the current 
 ### Launch the Unified Dashboard
 
 ```powershell
-python -m streamlit run dashboard/app.py
+python -m streamlit run dashboard/app.py --server.address 127.0.0.1
 ```
 
 Open:
@@ -2562,6 +2694,7 @@ The dashboard provides:
 
 ```text
 SOC Operations
+IAM Security Analytics
 AI Security Evaluation
 ```
 
@@ -2586,7 +2719,7 @@ python -m tests.prompt_injection.evaluate_attacks
 Launch the dashboard:
 
 ```powershell
-python -m streamlit run dashboard/app.py
+python -m streamlit run dashboard/app.py --server.address 127.0.0.1
 ```
 
 Review the SOC Operations tab:
@@ -2617,6 +2750,7 @@ Review the AI Security Evaluation tab:
 Use only an authorized test account with an appropriately scoped identity. The Day 18 policy files are examples, not deployed permissions. Configure the named profile through supported AWS tooling outside this repository; never paste access keys into source files or commit credentials. The following is an example, not a verified live execution:
 
 ```powershell
+$env:SENTINELAI_SYNTHETIC_DATASET = "baseline"
 $env:SENTINELAI_DATA_SOURCE = "aws"
 $env:SENTINELAI_AWS_REGION = "us-east-1"
 $env:SENTINELAI_AWS_PROFILE = "sentinelai-readonly"
@@ -2646,7 +2780,7 @@ python -m pytest -q
 Latest verified result:
 
 ```text
-218 passed in 4.70s
+337 passed in 5.16s
 ```
 
 The suite includes detection, investigation, tool-selection, state-management, audit, prompt-injection, MCP server security, MCP client validation, real MCP subprocess integration, LLM provider, and unified SOC pipeline tests.
@@ -3046,8 +3180,9 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 
 - All demonstrated security events are synthetic.
 - Automated SOC investigation currently supports brute-force alerts.
-- IAM detection uses a limited heuristic requiring analyst review.
-- IAM detection does not comprehensively evaluate event success, assumed-role identities, or implicit target-user scenarios.
+- IAM detection uses deterministic heuristics requiring analyst review; Day 20 adds outcome and identity normalization but does not comprehensively establish authorization or effective permissions.
+- Missing response evidence can yield unknown outcomes; policy default flags may fall back to request intent.
+- Live AWS execution, deployed IAM enforcement and dashboard local binding remain unverified.
 - Dashboard snapshots are not real-time event streams.
 - Dashboard authentication and tenant isolation are not implemented.
 - JSON snapshots and local audit logs are not tamper-proof.
@@ -3081,8 +3216,8 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 | Day 16 | Unified SOC pipeline and operations dashboard | Complete; published |
 | Day 17 | End-to-end agent-to-MCP client integration | Complete; published; 105 tests passing |
 | Day 18 | AWS IAM least privilege and threat modeling | Complete; published; 129 tests passing |
-| Day 19 | AWS CloudTrail ingestion integration | Implemented; mock-tested; 218 tests passing; publication pending |
-| Day 20 | Advanced IAM threat detection | Planned |
+| Day 19 | AWS CloudTrail ingestion integration | Published; mock-tested; 218 tests passing |
+| Day 20 | Advanced IAM threat detection | Implemented and locally validated; 337 tests passing; publication pending |
 | Day 21 | Expanded prompt-injection evaluation | Planned |
 | Day 22 | Tenant isolation and authorization | Planned |
 | Day 23 | Amazon Bedrock provider integration | Planned |
@@ -3130,7 +3265,7 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 - Validate cloud event parsing and normalization.
 - Avoid unnecessary access to sensitive production data.
 
-### Future Development Priorities
+### Day 20 Completed Objectives
 
 #### Day 20 — Advanced IAM Threat Detection
 
@@ -3139,6 +3274,8 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 - Improve event success and failure handling.
 - Improve identity normalization.
 - Expand detection tests and investigation routing.
+
+### Future Development Priorities
 
 #### Day 21 — Expanded Prompt-Injection Evaluation
 
@@ -3416,7 +3553,8 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 
 - Days 1–17 completed and published to GitHub.
 - Day 18 completed and published (`34f1023`).
-- Day 19 implemented and locally validated; publication pending.
+- Day 19 published at `efdc274`.
+- Day 20 implemented and locally validated; publication pending.
 - Day 17 commit: `ea7a072`.
 - Two proposed IAM policy configurations and 24 static policy tests.
 - STRIDE threat model and IAM security design documentation.
@@ -3446,7 +3584,8 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - MCP execution backend metadata verified.
 - Five persistent investigation audit records independently verified.
 - Dashboard MCP evidence visibility verified.
-- Full regression suite: 218 automated tests passing.
+- Full regression suite: 337 automated tests passing.
+- Advanced IAM analytics and outcome-aware findings validated locally.
 - Dependency verification: No broken requirements found.
 
 ### Automated Testing Progress
@@ -3459,6 +3598,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 | Day 17 | 105 |
 | Day 18 | 129 |
 | Day 19 | 218 |
+| Day 20 | 337 |
 
 Day 16 introduced eight additional automated tests.
 
@@ -3477,6 +3617,8 @@ This represents approximately a 52.2% increase compared with Day 16.
 Day 18 added 24 IAM policy tests, increasing the count from 105 to 129 (approximately 22.9%).
 
 Day 19 added 89 tests, increasing the count from 129 to 218 (approximately 69.0%).
+
+Day 20 added 119 tests, increasing the count from 218 to 337 (approximately 54.6%).
 
 Test count does not independently measure code coverage or comprehensive security assurance.
 
@@ -3497,24 +3639,24 @@ They have not been expanded into a comprehensive end-to-end MCP adversarial benc
 
 ### Latest SOC Operations Summary
 
-**Latest synthetic run verified November 30, 2026 UTC.**
+**Latest advanced synthetic run verified December 5, 2026 UTC.**
 
 | SOC Metric | Observed Result |
 |---|---:|
-| Synthetic events processed | 8 |
-| Security alerts generated | 2 |
-| High-severity alerts | 1 |
-| Medium-severity alerts | 1 |
+| Synthetic events processed | 20 |
+| Security alerts generated | 14 |
+| High-severity alerts | 6 |
+| Medium-severity alerts | 8 |
 | Completed automated investigations | 1 |
-| Manual review required | 1 |
+| Manual review required | 13 |
 | Failed investigations | 0 |
 | No-tool-selected investigations | 0 |
 | Reported audit persistence failures | 0 |
 | Matching brute-force investigation events | 5 |
 | Tool attempts | 1/1 |
 | Successful tool executions | 1 |
-| Snapshot audit events (Day 19) | 5 |
-| Independently verified persistent audit events (Day 17) | 5 |
+| Persisted audit events (Day 20) | 5 |
+| Independently verified persistent audit events (Day 20) | 5 |
 | Execution backend | mcp_stdio |
 
 These metrics describe one verified local MCP-backed SOC pipeline execution.

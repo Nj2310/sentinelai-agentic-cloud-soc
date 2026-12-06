@@ -64,6 +64,11 @@ def test_synthetic_iam_compatibility():
 
     assert len(events) == 2
 
+    assert all(
+        event["outcome"] == "success"
+        for event in events
+    )
+
 
 def test_in_memory_login_parsing():
     records = [
@@ -107,9 +112,56 @@ def test_in_memory_iam_parsing():
             "event_name": "CreateAccessKey",
             "source_ip": "198.51.100.75",
             "actor": "test-user",
+            "actor_type": None,
+            "actor_arn": None,
             "target_user": "test-user",
+            "target_role": None,
+            "target_group": None,
+            "policy_arn": None,
+            "policy_name": None,
+            "policy_version": None,
+            "set_as_default": None,
+            "outcome": "unknown",
+            "error_code": None,
         }
     ]
+
+
+def test_in_memory_successful_iam_parsing():
+    actor_arn = (
+        "arn:aws:iam::123456789012:user/test-user"
+    )
+
+    record = make_iam(
+        userIdentity={
+            "type": "IAMUser",
+            "userName": "test-user",
+            "arn": actor_arn,
+        },
+        responseElements={
+            "accessKey": {
+                "userName": "test-user",
+                "status": "Active",
+            },
+        },
+    )
+
+    with patch("builtins.open") as mock_open:
+        events = parse_iam_events(records=[record])
+
+        mock_open.assert_not_called()
+
+    assert len(events) == 1
+
+    event = events[0]
+
+    assert len(event) == 15
+    assert event["actor"] == "test-user"
+    assert event["actor_type"] == "IAMUser"
+    assert event["actor_arn"] == actor_arn
+    assert event["target_user"] == "test-user"
+    assert event["outcome"] == "success"
+    assert event["error_code"] is None
 
 
 @pytest.mark.parametrize(
@@ -155,6 +207,7 @@ def test_invalid_login_records(records):
         [make_iam(userIdentity="invalid")],
         [make_iam(requestParameters=[])],
         [make_iam(sourceIPAddress=123)],
+        [make_iam(responseElements=[])],
     ],
 )
 def test_invalid_iam_records(records):
@@ -187,7 +240,10 @@ def test_missing_optional_iam_identity():
     )
 
     assert events[0]["actor"] is None
+    assert events[0]["actor_type"] is None
+    assert events[0]["actor_arn"] is None
     assert events[0]["target_user"] is None
+    assert events[0]["outcome"] == "unknown"
 
 
 def test_unrelated_events_filtered():

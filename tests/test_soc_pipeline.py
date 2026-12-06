@@ -1,5 +1,9 @@
+"""Regression tests for the unified SentinelAI SOC pipeline."""
+
 import json
 from unittest.mock import patch
+
+from src.aws_config import AWSConfig
 
 from src.soc_pipeline import (
     normalize_iam_alert,
@@ -14,11 +18,29 @@ def test_normalize_iam_alert():
     finding = {
         "alert_type": "IAM_SELF_ACCESS_KEY_CREATION",
         "severity": "medium",
+        "event_name": "CreateAccessKey",
         "source_ip": "198.51.100.75",
         "timestamp": "2026-11-09T14:05:00Z",
         "actor": "test-user",
+        "actor_type": "IAMUser",
+        "actor_arn": (
+            "arn:aws:iam::123456789012:user/test-user"
+        ),
         "target_user": "test-user",
+        "target_role": None,
+        "target_group": None,
+        "policy_arn": None,
+        "policy_name": None,
+        "policy_version": None,
+        "set_as_default": None,
+        "outcome": "success",
+        "error_code": None,
+        "mitre_attack": "T1098.001",
         "reason": "Review access key creation.",
+        "recommended_action": (
+            "Verify authorization and subsequent usage."
+        ),
+        "status": "needs_investigation",
     }
 
     alert = normalize_iam_alert(finding)
@@ -30,6 +52,71 @@ def test_normalize_iam_alert():
     assert alert["mitre_attack"] == "T1098.001"
     assert alert["status"] == "needs_investigation"
 
+    assert (
+        alert["detection_time"]
+        == finding["timestamp"]
+    )
+
+    for field in (
+        "alert_type",
+        "event_name",
+        "actor_type",
+        "actor_arn",
+        "target_user",
+        "target_role",
+        "target_group",
+        "policy_arn",
+        "policy_name",
+        "policy_version",
+        "set_as_default",
+        "outcome",
+        "error_code",
+        "reason",
+        "recommended_action",
+    ):
+        assert alert[field] == finding[field]
+
+
+def test_normalize_iam_alert_preserves_null_mitre():
+    finding = {
+        "alert_type": "IAM_OPERATION_FAILED",
+        "severity": "medium",
+        "event_name": "AttachUserPolicy",
+        "outcome": "failure",
+        "error_code": "AccessDenied",
+        "mitre_attack": None,
+    }
+
+    alert = normalize_iam_alert(finding)
+
+    assert alert["mitre_attack"] is None
+    assert alert["outcome"] == "failure"
+    assert alert["error_code"] == "AccessDenied"
+    assert alert["status"] == "needs_investigation"
+
+
+def test_normalize_iam_policy_version_evidence():
+    finding = {
+        "alert_type": "IAM_POLICY_VERSION_CREATION",
+        "severity": "medium",
+        "event_name": "CreatePolicyVersion",
+        "policy_arn": (
+            "arn:aws:iam::123456789012:policy/TestPolicy"
+        ),
+        "policy_version": "v2",
+        "set_as_default": False,
+        "outcome": "success",
+        "mitre_attack": "T1098.003",
+    }
+
+    alert = normalize_iam_alert(finding)
+
+    assert alert["policy_version"] == "v2"
+    assert alert["set_as_default"] is False
+    assert alert["policy_arn"] == finding["policy_arn"]
+    assert alert["outcome"] == "success"
+    assert alert["mitre_attack"] == "T1098.003"
+
 
 def test_iam_alert_requires_manual_review(tmp_path):
     alert = {
@@ -38,13 +125,15 @@ def test_iam_alert_requires_manual_review(tmp_path):
         "severity": "MEDIUM",
     }
 
+    audit_path = tmp_path / "audit.jsonl"
+
     with patch(
         "src.soc_pipeline.run_agentic_investigation"
     ) as mock_investigation:
 
         result = investigate_alert(
             alert,
-            tmp_path / "audit.jsonl",
+            audit_path,
         )
 
         mock_investigation.assert_not_called()
@@ -54,6 +143,8 @@ def test_iam_alert_requires_manual_review(tmp_path):
     assert result["selection"] is None
     assert result["tool_execution"] is None
     assert result["investigation_state"] is None
+
+    assert not audit_path.exists()
 
 
 def test_brute_force_investigation_routing(tmp_path):
@@ -204,6 +295,11 @@ def test_unified_soc_pipeline(tmp_path):
     output_path = tmp_path / "soc_results.json"
     audit_path = tmp_path / "audit.jsonl"
 
+    config = AWSConfig(
+        data_source="synthetic",
+        synthetic_dataset="baseline",
+    )
+
     mock_result = {
         "status": "completed",
         "selection": {
@@ -227,20 +323,49 @@ def test_unified_soc_pipeline(tmp_path):
         },
     }
 
-    with patch(
-        "src.soc_pipeline.run_agentic_investigation",
-        return_value=mock_result,
-    ) as mock_investigation:
+    with (
+        patch(
+            "src.soc_pipeline.run_agentic_investigation",
+            return_value=mock_result,
+        ) as mock_investigation,
+        patch(
+            "src.soc_pipeline.fetch_cloudtrail_events"
+        ) as mock_fetch,
+    ):
 
         results = run_soc_pipeline(
             output_path=output_path,
             audit_file_path=audit_path,
+            config=config,
         )
 
         mock_investigation.assert_called_once()
+        mock_fetch.assert_not_called()
 
-    assert results["schema_version"] == "1.0"
+        assert (
+            mock_investigation.call_args.kwargs[
+                "alert"
+            ]["alert_type"]
+            == "BRUTE_FORCE"
+        )
+
+    assert results["schema_version"] == "1.1"
     assert results["run_id"]
+
+    assert (
+        results["data_source"]
+        == "Synthetic AWS CloudTrail logs"
+    )
+
+    metadata = results["source_metadata"]
+
+    assert metadata["mode"] == "synthetic"
+    assert metadata["synthetic_dataset"] == "baseline"
+
+    assert (
+        metadata["investigation_policy"]
+        == "controlled_read_only"
+    )
 
     assert results["event_counts"]["login_events"] == 6
     assert results["event_counts"]["iam_events"] == 2
@@ -248,9 +373,31 @@ def test_unified_soc_pipeline(tmp_path):
     summary = results["summary"]
 
     assert summary["total_alerts"] == 2
+    assert summary["high_severity_alerts"] == 1
+    assert summary["medium_severity_alerts"] == 1
     assert summary["completed_investigations"] == 1
     assert summary["manual_review_required"] == 1
     assert summary["failed_investigations"] == 0
+    assert summary["no_tool_selected"] == 0
+    assert summary["audit_persistence_failures"] == 0
+
+    assert results["iam_summary"] == {
+        "total_iam_events": 2,
+        "total_iam_alerts": 1,
+        "high_severity_alerts": 0,
+        "medium_severity_alerts": 1,
+        "operation_counts": {
+            "CreateAccessKey": 2,
+        },
+        "outcome_counts": {
+            "success": 2,
+            "failure": 0,
+            "unknown": 0,
+        },
+        "finding_counts": {
+            "IAM_SELF_ACCESS_KEY_CREATION": 1,
+        },
+    }
 
     alert_ids = {
         alert["alert_id"]
@@ -263,6 +410,33 @@ def test_unified_soc_pipeline(tmp_path):
     }
 
     assert alert_ids == investigation_ids
+    assert len(alert_ids) == 2
+    assert len(results["investigations"]) == 2
+
+    iam_alert = next(
+        alert
+        for alert in results["alerts"]
+        if alert["alert_type"].startswith("IAM_")
+    )
+
+    assert iam_alert["outcome"] == "success"
+    assert iam_alert["actor_type"] == "IAMUser"
+    assert iam_alert["mitre_attack"] == "T1098.001"
+
+    iam_investigation = next(
+        investigation
+        for investigation in results["investigations"]
+        if investigation["alert_id"] == iam_alert["alert_id"]
+    )
+
+    assert (
+        iam_investigation["status"]
+        == "manual_review_required"
+    )
+
+    assert iam_investigation["selection"] is None
+    assert iam_investigation["tool_execution"] is None
+    assert iam_investigation["investigation_state"] is None
 
     assert output_path.exists()
 
@@ -270,3 +444,4 @@ def test_unified_soc_pipeline(tmp_path):
         saved_results = json.load(file)
 
     assert saved_results == results
+    assert not output_path.with_suffix(".tmp").exists()
