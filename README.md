@@ -13,6 +13,75 @@
 
 ---
 
+## Project Visual Showcase — Day 20
+
+SentinelAI has evolved from 36 passing automated tests at Day 10
+to 337 passing automated tests at Day 20.
+
+### Complete System Architecture
+
+![SentinelAI Day 20 architecture](docs/images/sentinelai-day20-architecture.png)
+
+The architecture combines deterministic cloud security detection,
+controlled AI-assisted investigation, read-only MCP execution,
+persistent investigation audit logging, and manual review routing.
+
+Optional AWS ingestion is implemented and mock-tested.
+Live AWS validation remains pending.
+
+### Project Evolution — Day 10 to Day 20
+
+![SentinelAI project evolution from 36 to 337 passing tests](docs/images/sentinelai-day10-vs-day20.png)
+
+### Security Dashboard Showcase
+
+The following screenshots demonstrate the implemented local dashboard
+using saved synthetic security evidence, not a live monitoring feed.
+
+#### SOC Operations
+
+![SOC Operations dashboard](docs/images/sentinelai-day20-soc-dashboard.png)
+
+20 synthetic events processed, 14 security alerts,
+1 completed automated investigation, and 13 manual reviews.
+
+#### IAM Security Analytics
+
+![IAM Security Analytics dashboard](docs/images/sentinelai-day20-iam-dashboard.png)
+
+14 IAM events, 13 findings, 5 high-severity findings,
+and 12 distinct finding types.
+
+#### IAM Operation and Severity Analysis
+
+![IAM severity and operation distribution charts](docs/images/sentinelai-day20-iam-charts.png)
+
+#### AI Security Evaluation
+
+![AI Security Evaluation dashboard](docs/images/sentinelai-day20-ai-evaluation.png)
+
+The saved November 23 evaluation recorded 3 of 3 tested attacks
+blocked, 1 of 1 clean controls passed, and no evaluation errors.
+
+The observed 0% attack success rate applies only to this limited
+application-validated tool-selection evaluation.
+
+#### Investigation Security Controls and Audit Trail
+
+![Investigation security controls and audit trail](docs/images/sentinelai-day20-mcp-investigation.png)
+
+The saved investigation demonstrates one permitted tool attempt,
+one successful execution, reported successful audit persistence,
+and five investigation audit events.
+
+#### Automated Regression Testing
+
+![337 passing automated tests](docs/images/sentinelai-day20-test-results.png)
+
+Latest regression validation: 337 tests passed in 10.67 seconds.
+
+---
+
 ## Project Status
 
 **Development through Day 20 — Advanced IAM Detection and Analytics Validated**
@@ -64,7 +133,7 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 | New Day 17 tests | 36 |
 | MCP client tests | 33/33 passed |
 | Tool executor tests | 7/7 passed |
-| Regression execution time | 5.16 seconds |
+| Latest regression execution time | 10.67 seconds |
 | Dependency compatibility | Passed |
 | Synthetic SOC events processed | 20 |
 | Security alerts generated | 14 |
@@ -147,7 +216,7 @@ Implemented opt-in AWS ingestion, bounded pagination, dual-source parsing and so
 
 Expanded IAM normalization and deterministic detection, introduced an opt-in advanced synthetic dataset, schema 1.1 and a dedicated IAM analytics tab. Verified the actual local Qwen3/MCP run and persisted audit records. See section 4.13.
 
-**Latest verified regression result:**
+**Original Day 20 verified regression result:**
 
 ```text
 337 passed in 5.16s
