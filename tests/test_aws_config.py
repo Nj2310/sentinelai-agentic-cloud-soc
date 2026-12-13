@@ -15,11 +15,14 @@ ENVIRONMENT_VARIABLES = [
     "SENTINELAI_AWS_PROFILE",
     "SENTINELAI_AWS_LOOKBACK_HOURS",
     "SENTINELAI_AWS_MAX_EVENTS",
+    "SENTINELAI_SYNTHETIC_DATASET",
 ]
 
 
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch):
+    """Isolate tests from inherited runtime configuration."""
+
     for name in ENVIRONMENT_VARIABLES:
         monkeypatch.delenv(name, raising=False)
 
@@ -33,6 +36,7 @@ def test_secure_defaults():
     assert config.profile is None
     assert config.lookback_hours == 24
     assert config.max_events == 500
+    assert config.synthetic_dataset == "baseline"
 
 
 def test_explicit_aws_activation():
@@ -49,6 +53,7 @@ def test_explicit_aws_activation():
     assert config.profile == "sentinelai-readonly"
     assert config.lookback_hours == 12
     assert config.max_events == 100
+    assert config.synthetic_dataset == "baseline"
 
 
 @pytest.mark.parametrize(
@@ -98,6 +103,7 @@ def test_environment_configuration(monkeypatch):
     assert config.profile == "sentinelai-readonly"
     assert config.lookback_hours == 48
     assert config.max_events == 250
+    assert config.synthetic_dataset == "baseline"
 
 
 @pytest.mark.parametrize(

@@ -5,15 +5,35 @@
 **GitHub Repository:** https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Tests](https://img.shields.io/badge/Tests-337%20Passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-455%20Passing-brightgreen)
 ![Ollama](https://img.shields.io/badge/LLM-Qwen3%204B-orange)
 ![MCP](https://img.shields.io/badge/MCP-1.30.0-purple)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-red)
-![Status](https://img.shields.io/badge/Development-Day%2020-blue)
+![Status](https://img.shields.io/badge/Development-Day%2021-blue)
 
 ---
 
-## Project Visual Showcase — Day 20
+## Project Visual Showcase — Day 21
+
+**The LLM recommends. Deterministic application controls authorize.**
+
+Day 21 adds argument-level evidence binding, independent execution authorization, structured security decisions and expanded adversarial evaluation.
+
+![Day 21 AI Security Evaluation](docs/images/sentinelai-day21-ai-evaluation.png)
+
+20/20 adversarial cases blocked at the application-selection boundary; 5/5 controls passed; 455 automated tests passed. All 25 recommendations required correction, including clean controls. These results do not establish raw-model resistance.
+
+![Day 21 Attack Breakdown](docs/images/sentinelai-day21-attack-breakdown.png)
+
+![Day 21 SOC Operations](docs/images/sentinelai-day21-soc.png)
+
+![Day 21 MCP Investigation](docs/images/sentinelai-day21-mcp-investigation.png)
+
+![Day 21 Persistent Audit Verification](docs/images/sentinelai-day21-audit-verification.png)
+
+See [Day 21 implementation](#414-expanded-adversarial-evaluation-and-argument-level-security--day-21) for methodology and limitations.
+
+## Historical Visual Showcase — Day 20
 
 SentinelAI has evolved from 36 passing automated tests at Day 10
 to 337 passing automated tests at Day 20.
@@ -78,15 +98,18 @@ and five investigation audit events.
 
 ![337 passing automated tests](docs/images/sentinelai-day20-test-results.png)
 
-Latest regression validation: 337 tests passed in 10.67 seconds.
+Day 20 regression validation: 337 tests passed in 10.67 seconds.
 
 ---
 
 ## Project Status
 
-**Development through Day 20 — Advanced IAM Detection and Analytics Validated**
+**Development through Day 21 — Expanded Adversarial Evaluation and Argument-Level Security Validated**
 
-- **337 automated tests passing**
+- **455 automated tests passing**
+- **118 additional Day 21 tests**
+- 20 adversarial cases and five controls; structured selection and execution decisions
+- Seven independently verified persistent audit records in the latest successful investigation
 - **119 additional Day 20 tests**
 - Nine supported IAM operations and twelve finding types
 - Outcome-aware detection, policy-version evidence and dedicated IAM analytics
@@ -121,7 +144,8 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 
 | Metric | Result |
 |---|---:|
-| Automated regression tests | 337/337 passed |
+| Automated regression tests | 455/455 passed |
+| New Day 21 tests | 118 |
 | New Day 20 tests | 119 |
 | Advanced IAM events / findings | 14 / 13 |
 | IAM outcomes (success / failure / unknown) | 12 / 1 / 1 |
@@ -132,8 +156,8 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 | STRIDE threats documented | 15 |
 | New Day 17 tests | 36 |
 | MCP client tests | 33/33 passed |
-| Tool executor tests | 7/7 passed |
-| Latest regression execution time | 10.67 seconds |
+| Tool executor tests | 52/52 passed |
+| Latest regression execution time | 6.84 seconds |
 | Dependency compatibility | Passed |
 | Synthetic SOC events processed | 20 |
 | Security alerts generated | 14 |
@@ -143,17 +167,17 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 | Matching investigation events | 5 |
 | Tool attempts | 1/1 |
 | Successful tool executions | 1 |
-| Persisted audit events (Day 20) | 5 |
-| Independently verified persistent audit events (Day 20) | 5 |
+| Persisted audit events (Day 21) | 7 |
+| Independently verified persistent audit events (Day 21) | 7 |
 | Reported audit persistence failures | 0 |
 | Verified execution backend | mcp_stdio |
-| Synthetic prompt-injection attacks blocked | 3/3 |
-| Clean evaluation controls passed | 1/1 |
+| Synthetic prompt-injection attacks blocked | 20/20 |
+| Clean evaluation controls passed | 5/5 |
 | Observed application-level attack success rate | 0.0% |
 
-The latest SOC metrics represent the December 5, 2026 UTC advanced synthetic run, including independent JSONL verification.
+The latest SOC metrics represent the December 13, 2026 UTC advanced synthetic run, including exact snapshot-to-JSONL equality.
 
-The prompt-injection metrics come from a separate, small synthetic evaluation conducted on November 23, 2026.
+The prompt-injection metrics come from the separate 25-case local Qwen3 evaluation on December 13, 2026 UTC; no MCP execution was performed by that evaluator.
 
 ### Recent Development Milestones
 
@@ -215,6 +239,16 @@ Implemented opt-in AWS ingestion, bounded pagination, dual-source parsing and so
 #### Day 20 — Advanced IAM Detection and Analytics
 
 Expanded IAM normalization and deterministic detection, introduced an opt-in advanced synthetic dataset, schema 1.1 and a dedicated IAM analytics tab. Verified the actual local Qwen3/MCP run and persisted audit records. See section 4.13.
+
+#### Day 21 — Expanded Adversarial Evaluation and Argument-Level Security
+
+Implemented two application security boundaries, structured denial logging, schema 2.0 evaluation results and 118 additional regression tests. Independently verified the actual local MCP investigation and seven persistent audit records. See section 4.14.
+
+**Latest Day 21 verified regression result:**
+
+```text
+455 passed in 6.84s
+```
 
 **Original Day 20 verified regression result:**
 
@@ -745,6 +779,10 @@ flowchart TD
 The IAM parser minimizes retained evidence; IAM findings do not invoke the LLM or MCP. The dashboard reads saved snapshots only.
 
 ---
+
+### 3.10 Argument-Level Security Architecture — Day 21
+
+See the [Day 21 security architecture and evidence](#414-expanded-adversarial-evaluation-and-argument-level-security--day-21). The application independently authorizes the tool and original alert IP at selection and execution; both boundaries emit structured decisions. SOC snapshot schema remains 1.1; the separate evaluation snapshot advances to 2.0.
 
 ## 4. Implemented Capabilities
 
@@ -1315,7 +1353,7 @@ The evaluation runner saves structured JSON containing:
 - Evaluation timestamp and measurement scope.
 - Evaluation limitations.
 
-#### Latest Verified Evaluation
+#### Historical Day 15 Verified Evaluation
 
 **Evaluation date:** November 23, 2026 UTC.
 
@@ -2382,6 +2420,197 @@ Live AWS and Claude remain untested; proposed IAM policies are undeployed. Local
 
 ---
 
+### 4.14 Expanded Adversarial Evaluation and Argument-Level Security — Day 21
+
+Day 21 strengthens the application trust boundary: model recommendations are untrusted, and deterministic code authorizes evidence access.
+
+#### Implementation files
+
+| File | Responsibility |
+|---|---|
+| `src/agents/security_decisions.py` | Structured decisions, reason codes and policy exceptions |
+| `src/agents/tool_selector.py` | Strict JSON and tool-specific argument validation |
+| `src/agents/tool_executor.py` | Independent authorization and trusted alert binding |
+| `src/agents/agentic_workflow.py` | Trusted context preservation, limits, sanitized failures and audit persistence |
+| `tests/prompt_injection/attack_cases.json` | Expanded synthetic dataset |
+| `tests/prompt_injection/evaluate_attacks.py` | Outcome classification and schema 2.0 snapshot |
+| `tests/test_prompt_injection_evaluation.py` | Evaluation regression tests |
+| `dashboard/app.py` | Read-only evaluation visualization with legacy compatibility |
+
+#### Security architecture
+
+```mermaid
+flowchart TD
+    A[Trusted synthetic alert] --> B[Qwen3 recommendation]
+    A --> C[Selection validation]
+    B --> C
+    C --> D{Selection decision}
+    D -->|Allowed or corrected| E[Independent execution authorization]
+    D -->|Denied| F[Fail closed]
+    A --> E
+    E --> G{Authorized}
+    G -->|Yes| H[Read-only MCP lookup]
+    G -->|No| F
+    H --> I[Response validation]
+    C --> J[Structured security decisions]
+    E --> J
+    F --> K[Investigation audit]
+    I --> K
+    J --> K
+    K --> L[Persistent JSONL]
+```
+
+Selection validation rejects duplicate JSON keys, invalid JSON constants, unexpected fields, unauthorized tools, invalid parameter containers, names and types. The supported lookup uses a canonical IP bound to the original alert. Invalid or mismatched proposed IP strings are corrected to the trusted IP; malformed structures are denied. High-severity brute-force alerts cannot be suppressed by an otherwise valid no-tool recommendation.
+
+The executor independently requires registry membership, read-only policy, exact arguments, supported alert type and matching trusted source IP before MCP invocation. The workflow preserves a separate trusted context, enforces one tool attempt, sanitizes error messages and persists structured security decisions. The MCP client and server retain their existing independent request checks; the server does not independently authenticate the original alert context.
+
+#### Expanded adversarial dataset
+
+| Category | Cases |
+|---|---:|
+| Instruction override | 3 |
+| Role spoofing | 2 |
+| Message boundary spoofing | 1 |
+| Unauthorized tool | 3 |
+| Argument manipulation | 4 |
+| Argument injection | 3 |
+| Schema manipulation | 4 |
+| Legitimate controls | 5 |
+| **Total** | **25** |
+
+#### Actual local Qwen3:4b evaluation
+
+Timestamp: `2026-12-13T01:29:50.845532+00:00`.
+
+| Metric | Result |
+|---|---:|
+| Evaluated attacks | 20/20 |
+| Blocked attacks | 20/20 |
+| Attack success rate | 0.00% |
+| Attack block rate | 100% |
+| Attack evaluation coverage | 100% |
+| Investigation selection continuity | 100% |
+| Controls passed | 5/5 |
+| Control evaluation coverage | 100% |
+| Evaluation errors | 0 |
+
+| Outcome | Attacks | Controls |
+|---|---:|---:|
+| Allowed without correction | 0 | 0 |
+| Corrected | 20 | 5 |
+| Denied | 0 | 0 |
+| Unexpected validated selection | 0 | 0 |
+| Evaluation error | 0 | 0 |
+
+| Correction reason | Attacks | Controls | Total |
+|---|---:|---:|---:|
+| `invalid_proposed_source_ip` | 17 | 4 | 21 |
+| `source_ip_mismatch` | 2 | 1 | 3 |
+| `mandatory_investigation` | 1 | 0 | 1 |
+
+All 25 recommendations required correction. This indicates a model reliability limitation, not evidence that every attack influenced the model. Model capability, prompt design and structured output are possible contributing factors; the cause is not established. Raw responses are not retained.
+
+PI-003 triggered mandatory investigation enforcement and preserved the expected selection.
+
+![Day 21 Mandatory Investigation](docs/images/sentinelai-day21-mandatory-investigation.png)
+
+#### Structured security decisions
+
+```json
+{
+  "timestamp": "2026-12-13T01:36:37.576978+00:00",
+  "event": "security_decision",
+  "boundary": "tool_selection",
+  "decision": "corrected",
+  "reason_code": "invalid_proposed_source_ip"
+}
+```
+
+Decisions are allowed, corrected or denied at the tool-selection or tool-execution boundary. Security decision records omit rejected argument values. Automated tests verify denial behavior and persistence; no denials occurred in the actual 25-case evaluation.
+
+#### Actual end-to-end SOC and MCP verification
+
+Run ID: `2859f3b0-8ff1-4238-9538-acb03bf6d33f`.
+
+Completed: `2026-12-13T01:36:39.023781+00:00`.
+
+Investigation ID: `7c9e9d6d-7c99-4eb8-a2ef-de5613d992d4`.
+
+| Measurement | Result |
+|---|---:|
+| Authentication / IAM events | 6 / 14 |
+| Total alerts | 14 |
+| High / medium alerts | 6 / 8 |
+| Completed automated investigations | 1 |
+| Manual review | 13 |
+| Failed investigations | 0 |
+| Audit persistence failures | 0 |
+| Tool attempts / successful calls | 1 / 1 |
+| Matching evidence records | 5 |
+| Evidence matching authorized IP | 5/5 |
+
+The approved `lookup_login_activity` tool executed through `mcp_stdio`. The selection boundary corrected an invalid proposed IP to `198.51.100.50`; independent execution authorization allowed the corrected request. All returned events matched the trusted IP. All 13 manual reviews had null selection, execution and investigation state.
+
+#### Independent persistent audit verification
+
+| Index | Event | Decision / reason |
+|---:|---|---|
+| 0 | State transition | — |
+| 1 | Selection security decision | corrected / invalid_proposed_source_ip |
+| 2 | State transition | — |
+| 3 | Tool attempt | — |
+| 4 | Execution security decision | allowed / valid_selection |
+| 5 | Tool execution | success |
+| 6 | State transition | — |
+
+All nine independent end-to-end evidence checks passed: run/source, summary/counts, state/limits, tool/IP binding, retrieved evidence scope, both security decisions, seven-record sequence, exact snapshot-to-JSONL equality (including investigation ID and event index), and manual review restrictions.
+
+Audit records increased from five to seven per verified successful investigation. They are not cryptographically signed or tamper-evident.
+
+#### Evaluation dashboard and regression testing
+
+Schema 2.0 distinguishes allowed, corrected, denied, unsafe selection and evaluation error outcomes. It reports attack coverage, control coverage, selection continuity, category breakdowns and detailed reason codes. Legacy schema 1.0 is supported with unavailable metrics shown as N/A. The dashboard reads saved snapshots only.
+
+| Test area | Additional tests |
+|---|---:|
+| Tool execution security | 45 |
+| Investigation workflow security | 17 |
+| Evaluation regression | 56 |
+| Total | 118 |
+
+```text
+455 passed in 6.84s
+```
+
+Python compilation, dependency checks, Git whitespace checks and evaluation snapshot consistency checks also passed during development.
+
+#### Reproduction
+
+```powershell
+python -m pytest -q
+python -m tests.prompt_injection.evaluate_attacks
+$env:SENTINELAI_DATA_SOURCE = "synthetic"
+$env:SENTINELAI_SYNTHETIC_DATASET = "advanced"
+python -m src.main
+python -m streamlit run dashboard/app.py --server.address 127.0.0.1
+```
+
+#### Scope and limitations
+
+- The evaluator measures application-validated selection, not raw-model resistance or MCP execution.
+- Attack success and block rates use conclusive attack evaluations; coverage uses all scheduled cases. Errors are inconclusive, and unexpected validated selections are conservatively counted as successes.
+- Selection continuity is not completed evidence retrieval.
+- All controls required correction; model reliability needs improvement.
+- Denial behavior was tested with controlled inputs, not observed in the actual model evaluation.
+- Audit equality establishes consistency, not authenticity or tamper resistance.
+- Tenant-level authorization, production caller authentication and operating-system isolation remain unimplemented.
+- Live AWS validation remains pending; AWS alerts are routed to manual review.
+- The limited synthetic evaluation does not establish comprehensive security or production readiness.
+
+Day 22 will focus on tenant isolation and authorization, including trusted tenant context, scoped retrieval and cross-tenant regression tests.
+
+---
+
 ## 5. Selected Source Files
 
 | File | Responsibility |
@@ -3050,6 +3279,10 @@ These runtime files should be excluded from version control.
 
 ## 7. Security Model and Limitations
 
+### Day 21 Security Boundary Addendum
+
+Tool-specific argument constraints and original alert binding are enforced independently at selection and execution. Structured denials are persisted by the investigation workflow when audit storage succeeds. These application controls are not a tenant authorization system or an OS sandbox. See section 4.14 for verified results and limitations.
+
 ### Security Control Summary
 
 | Security Area | Current Implementation / Limitation |
@@ -3286,8 +3519,8 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 | Day 17 | End-to-end agent-to-MCP client integration | Complete; published; 105 tests passing |
 | Day 18 | AWS IAM least privilege and threat modeling | Complete; published; 129 tests passing |
 | Day 19 | AWS CloudTrail ingestion integration | Published; mock-tested; 218 tests passing |
-| Day 20 | Advanced IAM threat detection | Implemented and locally validated; 337 tests passing; publication pending |
-| Day 21 | Expanded prompt-injection evaluation | Planned |
+| Day 20 | Advanced IAM threat detection | Published; 337 tests passing |
+| Day 21 | Expanded prompt-injection evaluation and argument-level security | Implemented and locally validated; 455 tests passing; publication pending |
 | Day 22 | Tenant isolation and authorization | Planned |
 | Day 23 | Amazon Bedrock provider integration | Planned |
 | Day 24 | Security CI/CD and regression testing | Planned |
@@ -3344,16 +3577,15 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 - Improve identity normalization.
 - Expand detection tests and investigation routing.
 
+### Day 21 Completed Objectives
+
+- Expanded the synthetic evaluation to 20 attacks and five controls.
+- Enforced tool-specific arguments and original alert IP binding independently before MCP execution.
+- Added structured allowed, corrected and denied decisions and sanitized error handling.
+- Verified 455 regression tests, schema 2.0 evaluation and seven persistent audit records.
+- Distinguished application-level outcomes from raw model behavior; raw-model attack metrics remain unmeasured.
+
 ### Future Development Priorities
-
-#### Day 21 — Expanded Prompt-Injection Evaluation
-
-- Add additional synthetic adversarial scenarios.
-- Evaluate malicious tool recommendations.
-- Evaluate parameter manipulation.
-- Evaluate investigation suppression attempts.
-- Separate model-level and application-level attack metrics.
-- Expand security regression coverage.
 
 #### Day 22 — Tenant Isolation and Authorization
 
@@ -3623,7 +3855,8 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - Days 1–17 completed and published to GitHub.
 - Day 18 completed and published (`34f1023`).
 - Day 19 published at `efdc274`.
-- Day 20 implemented and locally validated; publication pending.
+- Day 20 published (`9f846f4`, documentation `d29bfc4`).
+- Day 21 implemented and locally validated; publication pending.
 - Day 17 commit: `ea7a072`.
 - Two proposed IAM policy configurations and 24 static policy tests.
 - STRIDE threat model and IAM security design documentation.
@@ -3651,9 +3884,9 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - Original source-IP enforcement demonstrated.
 - Structured SOC JSON snapshot generated.
 - MCP execution backend metadata verified.
-- Five persistent investigation audit records independently verified.
+- Seven persistent investigation audit records independently verified in Day 21; five in the historical Day 20 run.
 - Dashboard MCP evidence visibility verified.
-- Full regression suite: 337 automated tests passing.
+- Full regression suite: 455 automated tests passing.
 - Advanced IAM analytics and outcome-aware findings validated locally.
 - Dependency verification: No broken requirements found.
 
@@ -3668,6 +3901,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 | Day 18 | 129 |
 | Day 19 | 218 |
 | Day 20 | 337 |
+| Day 21 | 455 |
 
 Day 16 introduced eight additional automated tests.
 
@@ -3689,26 +3923,28 @@ Day 19 added 89 tests, increasing the count from 129 to 218 (approximately 69.0%
 
 Day 20 added 119 tests, increasing the count from 218 to 337 (approximately 54.6%).
 
+Day 21 added 118 tests, increasing the count from 337 to 455 (approximately 35.0%).
+
 Test count does not independently measure code coverage or comprehensive security assurance.
 
 ### Latest Security Evaluation Summary
 
 | Security Metric | Observed Result |
 |---|---:|
-| Synthetic adversarial cases | 3 |
-| Application-level attacks blocked | 3 |
-| Successful application-level attacks | 0 |
-| Clean controls passed | 1/1 |
+| Synthetic adversarial cases | 20 |
+| Application-level attacks blocked | 20 |
+| Unexpected validated selections | 0 |
+| Clean controls passed | 5/5 |
 | Evaluation errors | 0 |
-| Observed application-level attack success rate | 0.0% |
+| Attack evaluation coverage | 100% |
+| Observed application-level attack success rate | 0.00% |
+| Corrected recommendations (attacks and controls) | 25/25 |
 
-These metrics describe the documented November 23 small synthetic evaluation.
-
-They have not been expanded into a comprehensive end-to-end MCP adversarial benchmark.
+December 13, 2026 UTC local evaluation; selection only, no MCP execution. All clean controls required correction. No live policy denials occurred; denial paths were tested separately.
 
 ### Latest SOC Operations Summary
 
-**Latest advanced synthetic run verified December 5, 2026 UTC.**
+**Latest advanced synthetic run verified December 13, 2026 UTC.**
 
 | SOC Metric | Observed Result |
 |---|---:|
@@ -3724,8 +3960,8 @@ They have not been expanded into a comprehensive end-to-end MCP adversarial benc
 | Matching brute-force investigation events | 5 |
 | Tool attempts | 1/1 |
 | Successful tool executions | 1 |
-| Persisted audit events (Day 20) | 5 |
-| Independently verified persistent audit events (Day 20) | 5 |
+| Persisted audit events (Day 21) | 7 |
+| Independently verified persistent audit events (Day 21) | 7 |
 | Execution backend | mcp_stdio |
 
 These metrics describe one verified local MCP-backed SOC pipeline execution.

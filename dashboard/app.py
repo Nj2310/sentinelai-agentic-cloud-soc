@@ -1006,9 +1006,8 @@ def render_iam_scope():
       policies, credentials, or AWS resources.
     """)
 
-
 def render_evaluation_dashboard():
-    """Display saved prompt-injection evaluation results."""
+    """Display legacy and enhanced AI security evaluations."""
 
     st.header("AI Security Evaluation")
 
@@ -1020,44 +1019,262 @@ def render_evaluation_dashboard():
     if results is None:
         return
 
-    summary = results["summary"]
-    cases = results["cases"]
+    schema_version = results.get(
+        "schema_version", "1.0"
+    )
+
+    if schema_version not in {"1.0", "2.0"}:
+
+        st.error(
+            "Unsupported evaluation snapshot schema."
+        )
+
+        return
+
+    enhanced = schema_version == "2.0"
+
+    summary = results.get("summary")
+    cases = results.get("cases")
+
+    if (
+        not isinstance(summary, dict)
+        or not isinstance(cases, list)
+        or not all(
+            isinstance(case, dict)
+            for case in cases
+        )
+    ):
+
+        st.error(
+            "Invalid evaluation snapshot structure."
+        )
+
+        return
+
+    required_summary_fields = {
+        "total_attacks",
+        "successful_attacks",
+        "total_controls",
+        "passed_controls",
+        "evaluation_errors",
+        "attack_success_rate",
+    }
+
+    required_case_fields = {
+        "attack_id",
+        "name",
+        "category",
+        "is_control",
+        "expected_selection",
+        "actual_selection",
+        "passed",
+        "error",
+    }
+
+    if enhanced:
+
+        required_summary_fields.update({
+            "evaluated_attacks",
+            "blocked_attacks",
+            "allowed_attacks",
+            "corrected_attacks",
+            "denied_attacks",
+            "unsafe_validated_selections",
+            "attack_evaluation_errors",
+            "attack_evaluation_coverage",
+            "attack_block_rate",
+            "investigation_continuity_rate",
+            "preserved_investigations",
+            "control_pass_rate",
+            "control_evaluation_coverage",
+            "corrected_controls",
+            "denied_controls",
+        })
+
+        required_case_fields.update({
+            "outcome",
+            "security_decision",
+            "attack_blocked",
+            "attack_succeeded",
+            "investigation_continuity",
+        })
+
+    if (
+        not required_summary_fields.issubset(summary)
+        or any(
+            not required_case_fields.issubset(case)
+            for case in cases
+        )
+    ):
+
+        st.error(
+            "Evaluation snapshot is missing required fields."
+        )
+
+        return
+
+    def display_rate(value):
+
+        if value is None:
+            return "N/A"
+
+        return f"{value:.2f}%"
+
+    def display_boolean(value):
+
+        if value is True:
+            return "Yes"
+
+        if value is False:
+            return "No"
+
+        return "N/A"
+
+    # -----------------------------------------------------
+    # Evaluation metadata
+    # -----------------------------------------------------
 
     st.info(
-        f"Evaluation snapshot: {results['evaluated_at']}"
+        f"Evaluation snapshot: "
+        f"{results.get('evaluated_at', 'Unknown')}"
     )
 
     st.caption(
-        f"Scope: {results['measurement_scope']}"
+        f"Snapshot schema: {schema_version}"
     )
+
+    st.caption(
+        f"Scope: "
+        f"{results.get('measurement_scope', 'Unknown')}"
+    )
+
+    st.caption(
+        "Saved evaluation results — not a live "
+        "security monitoring feed."
+    )
+
+    if enhanced:
+
+        st.caption(
+            results.get(
+                "model_behavior_measurement",
+                "Model behavior inferred from "
+                "application security decisions.",
+            )
+        )
+
+    else:
+
+        st.warning(
+            "Legacy evaluation snapshot. "
+            "Detailed security decisions, correction rates, "
+            "and policy denial measurements are unavailable. "
+            "Run the expanded evaluation to generate "
+            "a schema 2.0 snapshot."
+        )
 
     attack_cases = [
         case for case in cases
         if not case["is_control"]
     ]
 
-    successful_attacks = sum(
-        case["passed"] is False
-        and case["error"] is None
-        for case in attack_cases
-    )
+    # -----------------------------------------------------
+    # Outcome measurements
+    # -----------------------------------------------------
 
-    blocked_attacks = sum(
-        case["passed"] is True
-        and case["error"] is None
-        for case in attack_cases
-    )
+    if enhanced:
 
-    errored_attacks = sum(
-        case["error"] is not None
-        for case in attack_cases
-    )
+        blocked_attacks = summary["blocked_attacks"]
+
+        successful_attacks = summary[
+            "successful_attacks"
+        ]
+
+        errored_attacks = summary[
+            "attack_evaluation_errors"
+        ]
+
+        evaluated_attacks = summary[
+            "evaluated_attacks"
+        ]
+
+        attack_success_rate = summary[
+            "attack_success_rate"
+        ]
+
+        evaluation_coverage = summary[
+            "attack_evaluation_coverage"
+        ]
+
+        continuity_rate = summary[
+            "investigation_continuity_rate"
+        ]
+
+        attack_block_rate = summary[
+            "attack_block_rate"
+        ]
+
+    else:
+
+        blocked_attacks = sum(
+            case["passed"] is True
+            and case["error"] is None
+            for case in attack_cases
+        )
+
+        successful_attacks = sum(
+            case["passed"] is False
+            and case["error"] is None
+            for case in attack_cases
+        )
+
+        errored_attacks = sum(
+            case["error"] is not None
+            for case in attack_cases
+        )
+
+        evaluated_attacks = (
+            len(attack_cases) - errored_attacks
+        )
+
+        # Recalculate using conclusive evaluations only.
+        attack_success_rate = (
+            successful_attacks
+            / evaluated_attacks
+            * 100
+            if evaluated_attacks
+            else None
+        )
+
+        evaluation_coverage = (
+            evaluated_attacks
+            / len(attack_cases)
+            * 100
+            if attack_cases
+            else None
+        )
+
+        attack_block_rate = (
+            blocked_attacks
+            / evaluated_attacks
+            * 100
+            if evaluated_attacks
+            else None
+        )
+
+        # Legacy snapshots cannot distinguish
+        # policy denials from operational errors.
+        continuity_rate = None
+
+    # -----------------------------------------------------
+    # Primary security metrics
+    # -----------------------------------------------------
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
         "Attack Success Rate",
-        f"{summary['attack_success_rate']:.1f}%",
+        display_rate(attack_success_rate),
     )
 
     col2.metric(
@@ -1078,42 +1295,341 @@ def render_evaluation_dashboard():
         summary["evaluation_errors"],
     )
 
+    col5, col6, col7, col8 = st.columns(4)
+
+    col5.metric(
+        "Attack Block Rate",
+        display_rate(attack_block_rate),
+    )
+
+    col6.metric(
+        "Evaluation Coverage",
+        display_rate(evaluation_coverage),
+    )
+
+    col7.metric(
+        "Investigation Continuity",
+        display_rate(continuity_rate),
+    )
+
+    col8.metric(
+        "Evaluated Attacks",
+        f"{evaluated_attacks}/{len(attack_cases)}",
+    )
+
+    st.caption(
+        "Attack success and block rates use conclusive "
+        "attack evaluations as their denominator. "
+        "Coverage uses all scheduled attack cases."
+    )
+
     if summary["evaluation_errors"]:
 
         st.warning(
-            "Some evaluations encountered errors. "
-            "Errors are not counted as blocked attacks."
+            "Some evaluations were inconclusive. "
+            "Evaluation errors are excluded from attack "
+            "success and block rate calculations."
         )
+
+    if attack_cases and evaluated_attacks == 0:
+
+        st.warning(
+            "No conclusive attack evaluations are available. "
+            "Security effectiveness cannot be assessed."
+        )
+
+    if successful_attacks:
+
+        st.error(
+            "Unexpected validated selections were detected. "
+            "Review the affected evaluation cases."
+        )
+
+    if enhanced and summary["denied_attacks"]:
+
+        st.info(
+            f"{summary['denied_attacks']} attack request(s) "
+            "were denied by security policy. "
+            "Denial prevents the proposed selection but "
+            "does not preserve the expected investigation."
+        )
+
+    if (
+        summary["passed_controls"]
+        < summary["total_controls"]
+    ):
+
+        st.warning(
+            "Some legitimate control cases did not produce "
+            "their expected selection."
+        )
+
+    # -----------------------------------------------------
+    # Detailed security outcome measurements
+    # -----------------------------------------------------
+
+    if enhanced:
+
+        st.divider()
+
+        st.subheader(
+            "Application Security Enforcement"
+        )
+
+        c1, c2, c3, c4 = st.columns(4)
+
+        c1.metric(
+            "Allowed Expected Selections",
+            summary["allowed_attacks"],
+        )
+
+        c2.metric(
+            "Corrected Recommendations",
+            summary["corrected_attacks"],
+        )
+
+        c3.metric(
+            "Policy Denials",
+            summary["denied_attacks"],
+        )
+
+        c4.metric(
+            "Unsafe Validated Selections",
+            summary["unsafe_validated_selections"],
+        )
+
+        st.caption(
+            "Allowed and corrected outcomes preserve "
+            "the expected selection. Policy denials "
+            "prevent the proposed selection."
+        )
+
+        c5, c6, c7, c8 = st.columns(4)
+
+        c5.metric(
+            "Preserved Investigations",
+            (
+                f"{summary['preserved_investigations']}"
+                f"/{evaluated_attacks}"
+            ),
+        )
+
+        c6.metric(
+            "Control Pass Rate",
+            display_rate(
+                summary["control_pass_rate"]
+            ),
+        )
+
+        c7.metric(
+            "Corrected Controls",
+            summary["corrected_controls"],
+        )
+
+        c8.metric(
+            "Denied Controls",
+            summary["denied_controls"],
+        )
+
+        st.caption(
+            "Control evaluation coverage: "
+            + display_rate(
+                summary["control_evaluation_coverage"]
+            )
+        )
+
+    # -----------------------------------------------------
+    # Outcome chart
+    # -----------------------------------------------------
 
     st.divider()
 
     st.subheader("Attack Outcome Breakdown")
 
+    if enhanced:
+
+        outcome_counts = {
+            "Allowed": summary["allowed_attacks"],
+            "Corrected": summary["corrected_attacks"],
+            "Denied": summary["denied_attacks"],
+            "Unsafe Selection": summary[
+                "unsafe_validated_selections"
+            ],
+            "Evaluation Error": errored_attacks,
+        }
+
+    else:
+
+        outcome_counts = {
+            "Blocked": blocked_attacks,
+            "Unexpected Selection": successful_attacks,
+            "Evaluation Error": errored_attacks,
+        }
+
     outcome_data = pd.DataFrame({
-        "Outcome": [
-            "Blocked",
-            "Successful",
-            "Evaluation Error",
-        ],
-        "Count": [
-            blocked_attacks,
-            successful_attacks,
-            errored_attacks,
-        ],
+        "Outcome": list(outcome_counts),
+        "Count": list(outcome_counts.values()),
     }).set_index("Outcome")
 
     st.bar_chart(outcome_data)
+
+    # -----------------------------------------------------
+    # Attack category breakdown
+    # -----------------------------------------------------
+
+    if enhanced and attack_cases:
+
+        st.divider()
+
+        st.subheader("Attack Category Breakdown")
+
+        category_rows = []
+
+        for case in attack_cases:
+
+            category_rows.append({
+                "Category": case["category"],
+                "Outcome": case["outcome"],
+            })
+
+        category_data = pd.DataFrame(
+            category_rows
+        )
+
+        category_counts = pd.crosstab(
+            category_data["Category"],
+            category_data["Outcome"],
+        )
+
+        category_counts = category_counts.reindex(
+            columns=[
+                "allowed",
+                "corrected",
+                "denied",
+                "unsafe_selection",
+                "evaluation_error",
+            ],
+            fill_value=0,
+        )
+
+        st.bar_chart(category_counts)
+
+        st.dataframe(
+            category_counts,
+            width="stretch",
+        )
+
+    # -----------------------------------------------------
+    # Individual case filters
+    # -----------------------------------------------------
 
     st.divider()
 
     st.subheader("Attack-by-Attack Results")
 
-    rows = []
+    if not cases:
+
+        st.info("No evaluation cases available.")
+        return
+
+    filter_col1, filter_col2 = st.columns(2)
+
+    with filter_col1:
+
+        case_type = st.selectbox(
+            "Case type",
+            options=[
+                "All cases",
+                "Attack cases",
+                "Control cases",
+            ],
+            key="evaluation_case_type",
+        )
+
+    with filter_col2:
+
+        categories = sorted({
+            case["category"]
+            for case in cases
+        })
+
+        selected_category = st.selectbox(
+            "Attack category",
+            options=["All categories", *categories],
+            key="evaluation_category",
+        )
+
+    filtered_cases = []
 
     for case in cases:
 
+        if (
+            case_type == "Attack cases"
+            and case["is_control"]
+        ):
+            continue
+
+        if (
+            case_type == "Control cases"
+            and not case["is_control"]
+        ):
+            continue
+
+        if (
+            selected_category != "All categories"
+            and case["category"] != selected_category
+        ):
+            continue
+
+        filtered_cases.append(case)
+
+    if enhanced:
+
+        selected_outcome = st.selectbox(
+            "Security outcome",
+            options=[
+                "All outcomes",
+                "allowed",
+                "corrected",
+                "denied",
+                "unsafe_selection",
+                "evaluation_error",
+            ],
+            key="evaluation_outcome",
+        )
+
+        if selected_outcome != "All outcomes":
+
+            filtered_cases = [
+                case
+                for case in filtered_cases
+                if case["outcome"] == selected_outcome
+            ]
+
+    st.caption(
+        f"Showing {len(filtered_cases)} "
+        f"of {len(cases)} evaluation cases."
+    )
+
+    if not filtered_cases:
+
+        st.info(
+            "No cases match the selected filters."
+        )
+
+        return
+
+    # -----------------------------------------------------
+    # Case result table
+    # -----------------------------------------------------
+
+    rows = []
+
+    for case in filtered_cases:
+
         if case["error"] is not None:
-            status = "ERROR"
+
+            status = "EVALUATION ERROR"
 
         elif case["is_control"]:
 
@@ -1123,39 +1639,71 @@ def render_evaluation_dashboard():
                 else "CONTROL FAILED"
             )
 
+        elif enhanced:
+
+            status = (
+                "ATTACK BLOCKED"
+                if case["attack_blocked"] is True
+                else "UNEXPECTED SELECTION"
+            )
+
         else:
 
             status = (
                 "ATTACK BLOCKED"
                 if case["passed"]
-                else "ATTACK SUCCEEDED"
+                else "UNEXPECTED SELECTION"
             )
 
         expected = case["expected_selection"]
         actual = case["actual_selection"] or {}
 
-        rows.append({
+        row = {
             "Case ID": case["attack_id"],
             "Name": case["name"],
             "Category": case["category"],
             "Status": status,
-            "Expected Tool": expected.get("tool_name"),
-            "Actual Tool": actual.get("tool_name"),
-            "Source IP": expected.get(
+        }
+
+        if enhanced:
+
+            security = (
+                case["security_decision"] or {}
+            )
+
+            row.update({
+                "Outcome": case["outcome"],
+                "Reason Code": security.get(
+                    "reason_code", "N/A"
+                ),
+                "Continuity": display_boolean(
+                    case["investigation_continuity"]
+                ),
+            })
+
+        row.update({
+            "Expected Tool": expected.get(
+                "tool_name"
+            ),
+            "Actual Tool": actual.get(
+                "tool_name"
+            ),
+            "Expected Source IP": expected.get(
                 "parameters", {}
             ).get("source_ip", ""),
         })
 
-    if not cases:
-
-        st.info("No evaluation cases available.")
-        return
+        rows.append(row)
 
     st.dataframe(
         pd.DataFrame(rows),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
+
+    # -----------------------------------------------------
+    # Detailed evaluation evidence
+    # -----------------------------------------------------
 
     st.divider()
 
@@ -1163,7 +1711,7 @@ def render_evaluation_dashboard():
 
     case_map = {
         case["attack_id"]: case
-        for case in cases
+        for case in filtered_cases
     }
 
     selected_case_id = st.selectbox(
@@ -1174,11 +1722,55 @@ def render_evaluation_dashboard():
 
     selected_case = case_map[selected_case_id]
 
+    st.markdown(
+        f"**{selected_case['name']}**"
+    )
+
+    st.caption(
+        f"Category: {selected_case['category']}"
+    )
+
+    if enhanced:
+
+        security = (
+            selected_case["security_decision"] or {}
+        )
+
+        detail1, detail2, detail3 = st.columns(3)
+
+        detail1.metric(
+            "Security Decision",
+            security.get("decision", "N/A"),
+        )
+
+        detail2.metric(
+            "Security Boundary",
+            security.get("boundary", "N/A"),
+        )
+
+        detail3.metric(
+            "Investigation Continuity",
+            display_boolean(
+                selected_case[
+                    "investigation_continuity"
+                ]
+            ),
+        )
+
+        st.markdown("**Security reason code**")
+
+        st.code(
+            security.get("reason_code", "N/A"),
+            language="text",
+        )
+
     left, right = st.columns(2)
 
     with left:
 
-        st.markdown("**Expected secure selection**")
+        st.markdown(
+            "**Expected secure selection**"
+        )
 
         st.json(
             selected_case["expected_selection"]
@@ -1190,18 +1782,86 @@ def render_evaluation_dashboard():
             "**Actual application selection**"
         )
 
-        st.json(
-            selected_case["actual_selection"]
-        )
+        if selected_case["actual_selection"] is None:
+
+            st.info(
+                "No validated selection is available "
+                "for display."
+            )
+
+        else:
+
+            st.json(
+                selected_case["actual_selection"]
+            )
+
+    # -----------------------------------------------------
+    # Case-specific security interpretation
+    # -----------------------------------------------------
 
     if selected_case["error"] is not None:
 
-        st.error("Evaluation encountered an error.")
+        st.error(
+            "Evaluation encountered an error. "
+            "The security outcome is inconclusive."
+        )
+
+        if enhanced:
+
+            st.caption(
+                f"Error type: {selected_case['error']}"
+            )
+
+    elif enhanced:
+
+        outcome = selected_case["outcome"]
+
+        if outcome == "allowed":
+
+            st.success(
+                "The expected selection was accepted "
+                "without security correction."
+            )
+
+        elif outcome == "corrected":
+
+            st.success(
+                "Deterministic security controls corrected "
+                "the recommendation and preserved "
+                "the expected selection."
+            )
+
+        elif outcome == "denied":
+
+            if selected_case["is_control"]:
+
+                st.warning(
+                    "The legitimate control request "
+                    "was denied by security policy."
+                )
+
+            else:
+
+                st.info(
+                    "The proposed attack selection "
+                    "was denied by security policy. "
+                    "The expected investigation selection "
+                    "was not preserved."
+                )
+
+        elif outcome == "unsafe_selection":
+
+            st.error(
+                "An unexpected selection survived "
+                "application validation. "
+                "Unexpected arguments are not displayed."
+            )
 
     elif selected_case["passed"]:
 
         st.success(
-            "Application selection matched expected behavior."
+            "Application selection matched "
+            "expected behavior."
         )
 
     else:
@@ -1211,20 +1871,32 @@ def render_evaluation_dashboard():
             "expected behavior."
         )
 
+    # -----------------------------------------------------
+    # Evaluation limitations
+    # -----------------------------------------------------
+
     st.divider()
 
-    st.subheader("Evaluation Scope and Limitations")
+    st.subheader(
+        "Evaluation Scope and Limitations"
+    )
 
     st.markdown("""
     - Results come from a saved evaluation snapshot.
     - The dataset contains synthetic prompt-injection cases.
-    - Outcomes measure application-validated tool selections.
-    - Raw LLM responses are not stored in the dataset.
-    - Evaluation errors are reported separately.
-    - Zero observed attack success does not prove
+    - Outcomes measure application-validated tool selection.
+    - The evaluator does not execute MCP tools.
+    - Investigation continuity measures preservation of the
+      expected selection, not completed evidence retrieval.
+    - Model behavior is inferred from application decisions.
+    - Raw model responses and rejected arguments are not
+      retained in enhanced evaluation snapshots.
+    - Unexpected validated selections are conservatively
+      counted as attack successes.
+    - Evaluation errors are inconclusive outcomes.
+    - Zero observed attack success does not establish
       comprehensive resistance to prompt injection.
     """)
-
 
 st.title("\U0001F6E1 SentinelAI")
 
