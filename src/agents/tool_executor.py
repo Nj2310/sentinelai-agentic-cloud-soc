@@ -1,7 +1,9 @@
 import ipaddress
 
 from src.agents.tool_registry import TOOL_REGISTRY
-from src.agents.mcp_client import execute_mcp_tool
+from src.agents.mcp_client import execute_mcp_tool, validate_mcp_response
+from src.agents.tenant_context import TenantContext
+from src.agents.investigation_scope import validate_investigation_scope
 
 from src.agents.security_decisions import (
     SecurityDecision,
@@ -184,12 +186,18 @@ def execute_tool(
     *,
     trusted_alert: dict | None = None,
     audit_log: list | None = None,
+    execution_mode: str = "legacy",
+    tenant_context: TenantContext | None = None,
 ) -> dict:
     """
     Authorize and execute an approved read-only MCP tool.
 
     No local execution fallback is permitted.
     """
+
+    context = validate_investigation_scope(
+        execution_mode, tenant_context, trusted_alert
+    )
 
     validated_parameters = validate_execution_request(
         tool_name=tool_name,
@@ -198,10 +206,26 @@ def execute_tool(
         audit_log=audit_log,
     )
 
-    result = execute_mcp_tool(
-        tool_name=tool_name,
-        parameters=validated_parameters,
-    )
+    if context is None:
+        # Preserve the existing legacy caller contract after scope validation.
+        result = execute_mcp_tool(
+            tool_name=tool_name,
+            parameters=validated_parameters,
+        )
+    else:
+        result = execute_mcp_tool(
+            tool_name=tool_name,
+            parameters=validated_parameters,
+            execution_mode="tenant",
+            tenant_context=context,
+        )
+        # Independently check before evidence can enter investigation state.
+        result = validate_mcp_response(
+            result,
+            validated_parameters["source_ip"],
+            execution_mode="tenant",
+            tenant_context=context,
+        )
 
     return {
         "tool_name": tool_name,

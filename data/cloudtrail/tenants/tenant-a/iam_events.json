@@ -1,0 +1,56 @@
+{
+    "Records": [
+        {
+            "eventVersion": "1.09",
+            "eventID": "82d58ff7-3eab-5b0c-ae4c-6ee550d67a9c",
+            "eventTime": "2026-12-19T12:03:00Z",
+            "eventSource": "iam.amazonaws.com",
+            "eventName": "CreateAccessKey",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "111111111111",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "111111111111",
+                "userName": "alice-admin",
+                "arn": "arn:aws:iam::111111111111:user/alice-admin"
+            },
+            "requestParameters": {
+                "userName": "alice-admin"
+            },
+            "responseElements": {
+                "accessKey": {
+                    "userName": "alice-admin",
+                    "status": "Active"
+                }
+            },
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "b1547554-71fb-567e-9e0b-eb61960f02ac",
+            "eventTime": "2026-12-19T12:04:00Z",
+            "eventSource": "iam.amazonaws.com",
+            "eventName": "AttachUserPolicy",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "111111111111",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "111111111111",
+                "userName": "alice-admin",
+                "arn": "arn:aws:iam::111111111111:user/alice-admin"
+            },
+            "requestParameters": {
+                "userName": "alice-admin",
+                "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+            },
+            "responseElements": null,
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "readOnly": false
+        }
+    ]
+}

@@ -1,0 +1,158 @@
+{
+    "Records": [
+        {
+            "eventVersion": "1.09",
+            "eventID": "fc91101a-3357-534b-bc44-d7e5de9e0547",
+            "eventTime": "2026-12-19T12:00:00Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "111111111111",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "111111111111",
+                "userName": "alice-admin",
+                "arn": "arn:aws:iam::111111111111:user/alice-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Failure"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "88cdf111-d900-5092-bb56-93d15626745a",
+            "eventTime": "2026-12-19T12:00:15Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "111111111111",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "111111111111",
+                "userName": "alice-admin",
+                "arn": "arn:aws:iam::111111111111:user/alice-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Failure"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "7b10940e-9bf7-5fd9-b764-04c217c46d43",
+            "eventTime": "2026-12-19T12:00:30Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "111111111111",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "111111111111",
+                "userName": "alice-admin",
+                "arn": "arn:aws:iam::111111111111:user/alice-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Failure"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "ef3e1a4c-b1ef-5966-8c60-d7a17d46e8e8",
+            "eventTime": "2026-12-19T12:00:45Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "111111111111",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "111111111111",
+                "userName": "alice-admin",
+                "arn": "arn:aws:iam::111111111111:user/alice-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Failure"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "9758862d-fdfe-51ea-9825-e5b853a2bc95",
+            "eventTime": "2026-12-19T12:01:00Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "111111111111",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "111111111111",
+                "userName": "alice-admin",
+                "arn": "arn:aws:iam::111111111111:user/alice-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Failure"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "f185f054-4886-5473-b66c-ae6df8cf170d",
+            "eventTime": "2026-12-19T12:01:30Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "111111111111",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "111111111111",
+                "userName": "alice-admin",
+                "arn": "arn:aws:iam::111111111111:user/alice-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Success"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "e6b99599-1b0d-57d6-9faa-b0fb292a05ce",
+            "eventTime": "2026-12-19T12:02:00Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "111111111111",
+            "sourceIPAddress": "203.0.113.10",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "111111111111",
+                "userName": "alice-analyst",
+                "arn": "arn:aws:iam::111111111111:user/alice-analyst"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Success"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        }
+    ]
+}

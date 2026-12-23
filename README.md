@@ -5,7 +5,7 @@
 **GitHub Repository:** https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Tests](https://img.shields.io/badge/Tests-455%20Passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-657%20Passing-brightgreen)
 ![Ollama](https://img.shields.io/badge/LLM-Qwen3%204B-orange)
 ![MCP](https://img.shields.io/badge/MCP-1.30.0-purple)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-red)
@@ -106,7 +106,7 @@ Day 20 regression validation: 337 tests passed in 10.67 seconds.
 
 **Development through Day 21 — Expanded Adversarial Evaluation and Argument-Level Security Validated**
 
-- **455 automated tests passing**
+- **657 automated tests passing**
 - **118 additional Day 21 tests**
 - 20 adversarial cases and five controls; structured selection and execution decisions
 - Seven independently verified persistent audit records in the latest successful investigation
@@ -144,7 +144,7 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 
 | Metric | Result |
 |---|---:|
-| Automated regression tests | 455/455 passed |
+| Automated regression tests | 657/657 passed (Day 22) |
 | New Day 21 tests | 118 |
 | New Day 20 tests | 119 |
 | Advanced IAM events / findings | 14 / 13 |
@@ -253,7 +253,7 @@ Implemented two application security boundaries, structured denial logging, sche
 **Original Day 20 verified regression result:**
 
 ```text
-337 passed in 5.16s
+657 passed in 23.87s
 ```
 
 **Dependency verification:**
@@ -1637,7 +1637,7 @@ The dashboard does not:
 - Modify AWS infrastructure.
 - Automatically approve unsupported investigations.
 
-Production dashboard authentication, authorization, and tenant isolation have not yet been implemented.
+Synthetic tenant scope validation is implemented. Production dashboard authentication and infrastructure-enforced tenant authorization remain future work.
 
 #### Runtime Data Protection
 
@@ -2416,7 +2416,7 @@ The saved IAM findings contain two T1098.001, eight T1098.003, one T1098 and two
 
 #### Remaining limitations
 
-Live AWS and Claude remain untested; proposed IAM policies are undeployed. Local audit and snapshot files are not tamper-proof, encrypted storage is not implemented, and stale snapshots are possible. Missing or malformed files and nested dashboard schemas are not comprehensively handled. Outcome and default-version flags are heuristics; request fallback is not independent activation evidence. Streamlit deprecation-warning removal and loopback binding were not confirmed from terminal output. Dashboard inspection was manual, not comprehensive UI automation. No production authentication, tenant isolation, policy simulation or autonomous remediation is implemented.
+Live AWS and Claude remain untested; proposed IAM policies are undeployed. Local audit and snapshot files are not tamper-proof, encrypted storage is not implemented, and stale snapshots are possible. Missing or malformed files and nested dashboard schemas are not comprehensively handled. Outcome and default-version flags are heuristics; request fallback is not independent activation evidence. Streamlit deprecation-warning removal and loopback binding were not confirmed from terminal output. Dashboard inspection was manual, not comprehensive UI automation. No production authentication, infrastructure-enforced tenant isolation, policy simulation or autonomous remediation is implemented.
 
 ---
 
@@ -2607,7 +2607,7 @@ python -m streamlit run dashboard/app.py --server.address 127.0.0.1
 - Live AWS validation remains pending; AWS alerts are routed to manual review.
 - The limited synthetic evaluation does not establish comprehensive security or production readiness.
 
-Day 22 will focus on tenant isolation and authorization, including trusted tenant context, scoped retrieval and cross-tenant regression tests.
+Day 22 implemented trusted tenant context, scoped retrieval and cross-tenant regression tests.
 
 ---
 
@@ -3256,6 +3256,8 @@ The execution result includes:
 ### Run the MCP Server Manually
 
 ```powershell
+$env:SENTINELAI_MCP_MODE = "legacy"
+Remove-Item Env:SENTINELAI_MCP_TENANT_ID -ErrorAction SilentlyContinue
 python -m src.agents.mcp_server
 ```
 
@@ -3274,6 +3276,70 @@ git check-ignore -v dashboard/soc_results.json dashboard/soc_results.tmp reports
 ```
 
 These runtime files should be excluded from version control.
+
+---
+
+### Day 22 - Tenant Isolation and Authorization
+
+Day 22 introduces application-level tenant isolation for synthetic CloudTrail evidence.
+
+| Tenant | Synthetic Account |
+|---|---|
+| tenant-a | 111111111111 |
+| tenant-b | 222222222222 |
+
+The trusted local operator establishes tenant scope independently of alerts and model recommendations.
+
+#### Run a Tenant Investigation
+
+```powershell
+$env:SENTINELAI_EXECUTION_MODE = "tenant"
+$env:SENTINELAI_TENANT_ID = "tenant-a"
+$env:SENTINELAI_DATA_SOURCE = "synthetic"
+$env:SENTINELAI_SYNTHETIC_DATASET = "baseline"
+python -m src.main
+python -m streamlit run dashboard/app.py --server.address 127.0.0.1
+```
+
+Stop Streamlit and repeat with tenant-b to investigate the second tenant.
+
+#### Restore Legacy Dashboard
+
+```powershell
+$env:SENTINELAI_EXECUTION_MODE = "legacy"
+Remove-Item Env:SENTINELAI_TENANT_ID -ErrorAction SilentlyContinue
+python -m streamlit run dashboard/app.py --server.address 127.0.0.1
+```
+
+#### Verified Results
+
+- Both tenant dashboards validated.
+- Separate tenant-specific audit histories.
+- No failed investigations in the verified demonstration runs.
+- No reported audit persistence failures.
+- Full regression suite: 657 passing tests.
+
+#### Tenant A SOC Dashboard
+
+![Tenant A SOC](docs/images/day22_tenant_a_soc.png)
+
+#### Tenant A Audit History
+
+![Tenant A Audit](docs/images/day22_tenant_a_audit.png)
+
+#### Tenant B SOC Dashboard
+
+![Tenant B SOC](docs/images/day22_tenant_b_soc.png)
+
+#### Tenant B Audit History
+
+![Tenant B Audit](docs/images/day22_tenant_b_audit.png)
+
+#### Legacy Dashboard Compatibility
+
+![Legacy Dashboard](docs/images/day22_legacy_dashboard.png)
+
+See the [Tenant Isolation Security Design](docs/security/tenant_isolation.md).
 
 ---
 
@@ -3319,7 +3385,7 @@ Tool-specific argument constraints and original alert binding are enforced indep
 | Audit backend metadata | Present in execution records, not persistent audit event schema |
 | Dashboard execution | Reads saved results without invoking tools |
 | Dashboard access control | Production authentication and authorization not implemented |
-| Tenant isolation | Not implemented |
+| Tenant isolation | Application-level synthetic tenant isolation implemented |
 | Runtime data protection | Git exclusions |
 | Data | Synthetic by default; optional AWS CloudTrail ingestion |
 | AWS integration | Opt-in Boto3 ingestion implemented; mocked validation only |
@@ -3445,7 +3511,7 @@ It does not implement a complete human approval workflow.
 
 The dashboard does not invoke investigation tools.
 
-Production authentication, authorization, and tenant isolation remain future requirements.
+Production authentication and infrastructure-enforced tenant isolation remain future requirements.
 
 #### Git Exclusions Are Not Complete Data Protection
 
@@ -3476,7 +3542,7 @@ Generated runtime files are excluded from version control, but local files still
 
 The current threat model is limited to the documented prototype capabilities.
 
-Comprehensive cloud infrastructure threat modeling, tenant isolation, identity authorization, resource exhaustion, supply-chain security, and production adversarial testing remain future work.
+Comprehensive cloud infrastructure threat modeling, infrastructure-enforced tenant isolation, identity authorization, resource exhaustion, supply-chain security, and production adversarial testing remain future work.
 
 ### Additional Known Limitations
 
@@ -3486,7 +3552,7 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 - Missing response evidence can yield unknown outcomes; policy default flags may fall back to request intent.
 - Live AWS execution, deployed IAM enforcement and dashboard local binding remain unverified.
 - Dashboard snapshots are not real-time event streams.
-- Dashboard authentication and tenant isolation are not implemented.
+- Synthetic tenant scope validation is implemented; production authentication remains unimplemented.
 - JSON snapshots and local audit logs are not tamper-proof.
 - Concurrent snapshot writes and arbitrary audit-file corruption are not comprehensively handled.
 - Audit failure metrics may not capture every exceptional storage failure.
@@ -3520,8 +3586,8 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 | Day 18 | AWS IAM least privilege and threat modeling | Complete; published; 129 tests passing |
 | Day 19 | AWS CloudTrail ingestion integration | Published; mock-tested; 218 tests passing |
 | Day 20 | Advanced IAM threat detection | Published; 337 tests passing |
-| Day 21 | Expanded prompt-injection evaluation and argument-level security | Implemented and locally validated; 455 tests passing; publication pending |
-| Day 22 | Tenant isolation and authorization | Planned |
+| Day 21 | Expanded prompt-injection evaluation and argument-level security | Published; 455 tests passing (2fbb04b) |
+| Day 22 | Tenant isolation and authorization | Implemented and locally verified; 657 tests passing |
 | Day 23 | Amazon Bedrock provider integration | Planned |
 | Day 24 | Security CI/CD and regression testing | Planned |
 | Day 25 | Architecture documentation and portfolio demonstration | Planned |
@@ -3585,15 +3651,18 @@ Comprehensive cloud infrastructure threat modeling, tenant isolation, identity a
 - Verified 455 regression tests, schema 2.0 evaluation and seven persistent audit records.
 - Distinguished application-level outcomes from raw model behavior; raw-model attack metrics remain unmeasured.
 
+### Day 22 Completed Objectives
+
+- Trusted tenant context and authorization.
+- Tenant-scoped synthetic CloudTrail evidence.
+- Agent and MCP tenant isolation.
+- Cross-tenant adversarial testing.
+- Separate tenant snapshots and audit histories.
+- Dashboard scope validation.
+- Legacy dashboard compatibility.
+- 657 passing tests, an increase of 202 tests from Day 21.
+
 ### Future Development Priorities
-
-#### Day 22 — Tenant Isolation and Authorization
-
-- Design tenant-aware security data boundaries.
-- Evaluate cross-tenant data exposure risks.
-- Introduce authorization checks independent of model behavior.
-- Evaluate tenant-scoped evidence retrieval.
-- Add isolation regression tests.
 
 #### Day 23 — Amazon Bedrock Provider Integration
 
@@ -3856,7 +3925,8 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - Day 18 completed and published (`34f1023`).
 - Day 19 published at `efdc274`.
 - Day 20 published (`9f846f4`, documentation `d29bfc4`).
-- Day 21 implemented and locally validated; publication pending.
+- Day 21 completed and published (`2fbb04b`).
+- Day 22 implemented and locally validated; publication pending.
 - Day 17 commit: `ea7a072`.
 - Two proposed IAM policy configurations and 24 static policy tests.
 - STRIDE threat model and IAM security design documentation.
@@ -3886,7 +3956,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - MCP execution backend metadata verified.
 - Seven persistent investigation audit records independently verified in Day 21; five in the historical Day 20 run.
 - Dashboard MCP evidence visibility verified.
-- Full regression suite: 455 automated tests passing.
+- Full regression suite: 657 automated tests passing.
 - Advanced IAM analytics and outcome-aware findings validated locally.
 - Dependency verification: No broken requirements found.
 
@@ -3902,6 +3972,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 | Day 19 | 218 |
 | Day 20 | 337 |
 | Day 21 | 455 |
+| Day 22 | 657 |
 
 Day 16 introduced eight additional automated tests.
 

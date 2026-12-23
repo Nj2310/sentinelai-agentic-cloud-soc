@@ -1,0 +1,158 @@
+{
+    "Records": [
+        {
+            "eventVersion": "1.09",
+            "eventID": "b517c317-7bf1-59b4-a53e-7cc0f012fba7",
+            "eventTime": "2026-12-19T12:00:00Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "222222222222",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "222222222222",
+                "userName": "bob-admin",
+                "arn": "arn:aws:iam::222222222222:user/bob-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Failure"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "75d43d21-f0c7-597d-a4fe-984392557c93",
+            "eventTime": "2026-12-19T12:00:15Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "222222222222",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "222222222222",
+                "userName": "bob-admin",
+                "arn": "arn:aws:iam::222222222222:user/bob-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Failure"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "81fbdff6-5d5b-534d-be0f-da5cdd7d3a40",
+            "eventTime": "2026-12-19T12:00:30Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "222222222222",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "222222222222",
+                "userName": "bob-admin",
+                "arn": "arn:aws:iam::222222222222:user/bob-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Failure"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "0df8a284-2e31-5f11-b355-8b8d0f98ed0a",
+            "eventTime": "2026-12-19T12:00:45Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "222222222222",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "222222222222",
+                "userName": "bob-admin",
+                "arn": "arn:aws:iam::222222222222:user/bob-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Failure"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "80c08eb4-5386-5fec-bdf8-56bef6305c3e",
+            "eventTime": "2026-12-19T12:01:00Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "222222222222",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "222222222222",
+                "userName": "bob-admin",
+                "arn": "arn:aws:iam::222222222222:user/bob-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Failure"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "67251dcc-44eb-5ea4-ba42-061053670adb",
+            "eventTime": "2026-12-19T12:01:30Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "222222222222",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "222222222222",
+                "userName": "bob-admin",
+                "arn": "arn:aws:iam::222222222222:user/bob-admin"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Success"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "4b9af2d8-cf58-5574-8268-caaaaee5921f",
+            "eventTime": "2026-12-19T12:02:00Z",
+            "eventSource": "signin.amazonaws.com",
+            "eventName": "ConsoleLogin",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "222222222222",
+            "sourceIPAddress": "203.0.113.20",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "222222222222",
+                "userName": "bob-analyst",
+                "arn": "arn:aws:iam::222222222222:user/bob-analyst"
+            },
+            "responseElements": {
+                "ConsoleLogin": "Success"
+            },
+            "eventType": "AwsConsoleSignIn",
+            "managementEvent": true,
+            "readOnly": false
+        }
+    ]
+}

@@ -32,6 +32,8 @@ reports/*.txt
 # Generated SOC dashboard snapshots
 dashboard/soc_results.json
 dashboard/soc_results.tmp
+dashboard/tenants/
+reports/tenants/
 
 # Local authentication datasets
 data/*.csv

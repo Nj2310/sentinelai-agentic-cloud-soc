@@ -1,0 +1,56 @@
+{
+    "Records": [
+        {
+            "eventVersion": "1.09",
+            "eventID": "9546f421-e08d-592e-b986-f7d4321b7ccb",
+            "eventTime": "2026-12-19T12:03:00Z",
+            "eventSource": "iam.amazonaws.com",
+            "eventName": "CreateAccessKey",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "222222222222",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "222222222222",
+                "userName": "bob-admin",
+                "arn": "arn:aws:iam::222222222222:user/bob-admin"
+            },
+            "requestParameters": {
+                "userName": "bob-admin"
+            },
+            "responseElements": {
+                "accessKey": {
+                    "userName": "bob-admin",
+                    "status": "Active"
+                }
+            },
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "readOnly": false
+        },
+        {
+            "eventVersion": "1.09",
+            "eventID": "bc5bfed0-d9cd-51be-a2d3-39cd6ddd3e23",
+            "eventTime": "2026-12-19T12:04:00Z",
+            "eventSource": "iam.amazonaws.com",
+            "eventName": "AttachUserPolicy",
+            "awsRegion": "us-east-1",
+            "recipientAccountId": "222222222222",
+            "sourceIPAddress": "198.51.100.50",
+            "userIdentity": {
+                "type": "IAMUser",
+                "accountId": "222222222222",
+                "userName": "bob-admin",
+                "arn": "arn:aws:iam::222222222222:user/bob-admin"
+            },
+            "requestParameters": {
+                "userName": "bob-admin",
+                "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+            },
+            "responseElements": null,
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "readOnly": false
+        }
+    ]
+}

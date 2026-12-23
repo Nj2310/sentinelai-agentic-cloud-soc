@@ -5,6 +5,11 @@ from pathlib import Path
 from src.agents.tool_selector import select_investigation_tool
 from src.agents.tool_executor import execute_tool
 from src.agents.audit_storage import save_audit_log
+from src.agents.tenant_context import TenantContext, TenantAuthorizationError
+from src.agents.investigation_scope import (
+    scope_metadata,
+    validate_investigation_scope,
+)
 
 from src.agents.investigation_state import (
     create_investigation_state,
@@ -24,6 +29,9 @@ from src.agents.security_decisions import (
 def run_agentic_investigation(
     alert: dict,
     audit_file_path: str | Path | None = None,
+    *,
+    execution_mode: str = "legacy",
+    tenant_context: TenantContext | None = None,
 ) -> dict:
     """
     Execute a controlled agentic security investigation.
@@ -37,9 +45,33 @@ def run_agentic_investigation(
     selection = None
 
     try:
-        # Separate trusted context from model-facing data.
+        # Authorize scope before selecting or executing any tool.
         trusted_alert = deepcopy(alert)
-        model_alert = deepcopy(trusted_alert)
+        context = validate_investigation_scope(
+            execution_mode, tenant_context
+        )
+        scope_kwargs = {}
+        if context is not None:
+            state.update(scope_metadata(context))
+            state["execution_mode"] = "tenant"
+
+        validate_investigation_scope(
+            execution_mode, tenant_context, trusted_alert
+        )
+
+        if context is not None:
+            scope_kwargs = {
+                "execution_mode": "tenant",
+                "tenant_context": context,
+            }
+            # Only planner-required data; never expose the authorization object.
+            model_alert = {
+                key: trusted_alert[key]
+                for key in ("alert_type", "severity", "source_ip")
+                if key in trusted_alert
+            }
+        else:
+            model_alert = deepcopy(trusted_alert)
 
         update_investigation_state(
             state,
@@ -151,6 +183,7 @@ def run_agentic_investigation(
             parameters=parameters,
             trusted_alert=trusted_alert,
             audit_log=state["audit_log"],
+            **scope_kwargs,
         )
 
         record_tool_execution(
@@ -205,6 +238,11 @@ def run_agentic_investigation(
                 f"{error.reason.value}"
             )
 
+        elif isinstance(error, TenantAuthorizationError):
+            error_record["reason_code"] = error.reason.value
+            error_record["boundary"] = "tenant_scope"
+            safe_error = f"Tenant authorization failed: {error.reason.value}"
+
         else:
             # Do not expose arbitrary exception messages.
             safe_error = (
@@ -238,10 +276,15 @@ def run_agentic_investigation(
         if audit_file_path is not None:
 
             try:
-                save_audit_log(
-                    state,
-                    audit_file_path,
-                )
+                if execution_mode == "legacy" and tenant_context is None:
+                    save_audit_log(state, audit_file_path)
+                else:
+                    save_audit_log(
+                        state,
+                        audit_file_path,
+                        execution_mode=execution_mode,
+                        tenant_context=tenant_context,
+                    )
 
                 state["audit_persistence"] = {
                     "status": "success",

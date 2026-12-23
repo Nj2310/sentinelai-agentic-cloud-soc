@@ -8,11 +8,24 @@ The dashboard does not execute AWS APIs, LLMs, or MCP tools.
 """
 
 import json
+import sys
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.agents.audit_storage import read_audit_log
+from src.agents.investigation_scope import load_application_scope, scope_metadata
+from src.dashboard_scope import dashboard_paths, validate_snapshot_scope
+
+
+AUDIT_LOG_PATH = PROJECT_ROOT / "reports" / "investigation_audit.jsonl"
 
 SOC_RESULTS_PATH = Path(__file__).with_name(
     "soc_results.json"
@@ -73,6 +86,12 @@ def render_source_context(results):
         f"Data source: "
         f"{results.get('data_source', 'Unknown')}"
     )
+
+    if metadata.get("execution_mode") == "tenant":
+        st.success("Validated tenant-scoped synthetic snapshot")
+        left, right = st.columns(2)
+        left.metric("Authorized Tenant", metadata["tenant_id"])
+        right.metric("Synthetic Account", metadata["account_id"])
 
     if mode == "synthetic":
 
@@ -146,6 +165,10 @@ def render_soc_scope(results):
     """Display source-aware SOC limitations."""
 
     st.subheader("SOC Scope and Limitations")
+
+    if results.get("source_metadata", {}).get("execution_mode") == "tenant":
+        st.info("Tenant scope is pinned by trusted local operator configuration. "
+                "This demonstration does not authenticate dashboard users.")
 
     metadata = results.get("source_metadata") or {}
     mode = metadata.get("mode")
@@ -1910,28 +1933,110 @@ st.caption(
     "and AI security evaluation."
 )
 
-soc_tab, iam_tab, evaluation_tab = st.tabs([
-    "SOC Operations",
-    "IAM Security Analytics",
-    "AI Security Evaluation",
-])
+try:
+    dashboard_mode, dashboard_context = load_application_scope()
 
-with soc_tab:
-
-    soc_results = read_snapshot(
+    selected_snapshot, selected_audit = dashboard_paths(
         SOC_RESULTS_PATH,
-        "python -m src.main",
+        AUDIT_LOG_PATH,
+        execution_mode=dashboard_mode,
+        tenant_context=dashboard_context,
     )
 
+except ValueError:
+    st.error("Invalid dashboard authorization scope. No evidence loaded.")
+    st.stop()
+
+scope_kwargs = {
+    "execution_mode": dashboard_mode,
+    "tenant_context": dashboard_context,
+}
+
+if dashboard_context is not None:
+    labels = scope_metadata(dashboard_context)
+
+    st.sidebar.header("Authorized evidence scope")
+    st.sidebar.write(f"Tenant: {labels['tenant_id']}")
+    st.sidebar.write(f"Account: {labels['account_id']}")
+    st.sidebar.caption("Pinned to trusted operator configuration.")
+
+    generation_command = (
+        '$env:SENTINELAI_EXECUTION_MODE = "tenant"\n'
+        f'$env:SENTINELAI_TENANT_ID = "{labels["tenant_id"]}"\n'
+        '$env:SENTINELAI_DATA_SOURCE = "synthetic"\n'
+        '$env:SENTINELAI_SYNTHETIC_DATASET = "baseline"\n'
+        'python -m src.main'
+    )
+
+else:
+    st.sidebar.caption("Legacy SOC scope")
+    generation_command = "python -m src.main"
+
+soc_results = read_snapshot(
+    selected_snapshot, generation_command
+)
+
+if soc_results is not None:
+    try:
+        validate_snapshot_scope(
+            soc_results, **scope_kwargs
+        )
+    except ValueError:
+        st.error("Snapshot scope validation failed. No evidence rendered.")
+        st.stop()
+
+if dashboard_context is not None:
+    soc_tab, iam_tab, audit_tab = st.tabs([
+        "SOC Operations",
+        "IAM Security Analytics",
+        "Tenant Audit History",
+    ])
+
+else:
+    soc_tab, iam_tab, evaluation_tab = st.tabs([
+        "SOC Operations",
+        "IAM Security Analytics",
+        "AI Security Evaluation",
+    ])
+
+with soc_tab:
     render_soc_dashboard(soc_results)
 
 with iam_tab:
-
     render_iam_dashboard(soc_results)
 
-with evaluation_tab:
+if dashboard_context is not None:
 
-    render_evaluation_dashboard()
+    with audit_tab:
+        st.header("Persisted Tenant Audit History")
+        st.caption("History for the configured synthetic tenant only. "
+                   "Local storage is not tamper-proof.")
+
+        if not selected_audit.exists():
+            st.info("No persisted audit history found for this tenant.")
+
+        else:
+            try:
+                records = read_audit_log(
+                    selected_audit, **scope_kwargs
+                )
+
+            except (OSError, ValueError):
+                st.error("Audit history failed scope validation or could not be read.")
+
+            else:
+                st.metric("Persisted Audit Events", len(records))
+
+                if records:
+                    st.dataframe(
+                        pd.DataFrame(records),
+                        hide_index=True,
+                        use_container_width=True,
+                    )
+
+else:
+    with evaluation_tab:
+        render_evaluation_dashboard()
 
 st.divider()
 
