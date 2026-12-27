@@ -28,6 +28,7 @@ def investigate_alert(
     *,
     execution_mode: str = "legacy",
     tenant_context: TenantContext | None = None,
+    analysis_evidence_source: str | None = None,
 ):
     """Create a read-only, structured IAM investigation."""
 
@@ -97,8 +98,11 @@ def investigate_alert(
             )
         if use_ai:
             investigation["ai_analysis"] = generate_security_analysis(
-                investigation
-        )
+                investigation,
+                execution_mode=execution_mode,
+                tenant_context=context,
+                evidence_source=analysis_evidence_source,
+            )
 
     return investigation
 

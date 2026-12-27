@@ -4,26 +4,44 @@ from src.agents.providers.base import LLMProvider
 from src.agents.providers.ollama_provider import OllamaProvider
 
 
-def get_llm_provider() -> LLMProvider:
-    """
-    Select the configured LLM provider.
+SUPPORTED_PROVIDERS = frozenset({
+    "ollama",
+    "claude",
+    "bedrock",
+})
 
-    Defaults to local Ollama unless explicitly configured
-    to use Anthropic Claude.
-    """
-    provider_name = os.getenv("SENTINELAI_LLM_PROVIDER", "ollama")
-    provider_name = provider_name.strip().lower()
 
-    if provider_name == "ollama":
+def get_configured_provider_name() -> str:
+    name = os.getenv(
+        "SENTINELAI_LLM_PROVIDER", "ollama"
+    ).strip().lower()
+
+    if name not in SUPPORTED_PROVIDERS:
+        raise ValueError("Unsupported LLM provider")
+
+    return name
+
+
+def get_llm_provider(
+    *,
+    provider_name: str | None = None,
+) -> LLMProvider:
+
+    name = (
+        get_configured_provider_name()
+        if provider_name is None
+        else provider_name
+    )
+
+    if name == "ollama":
         return OllamaProvider()
 
-    if provider_name == "claude":
-        # Import only when Claude is selected.
+    if name == "claude":
         from src.agents.providers.claude_provider import ClaudeProvider
-
         return ClaudeProvider()
 
-    raise ValueError(
-        f"Unsupported LLM provider: {provider_name}. "
-        "Supported providers: ollama, claude."
-    )
+    if name == "bedrock":
+        from src.agents.providers.bedrock_provider import BedrockProvider
+        return BedrockProvider()
+
+    raise ValueError("Unsupported LLM provider")

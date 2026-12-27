@@ -5,7 +5,7 @@
 **GitHub Repository:** https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Tests](https://img.shields.io/badge/Tests-657%20Passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-748%20Passing-brightgreen)
 ![Ollama](https://img.shields.io/badge/LLM-Qwen3%204B-orange)
 ![MCP](https://img.shields.io/badge/MCP-1.30.0-purple)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-red)
@@ -106,7 +106,7 @@ Day 20 regression validation: 337 tests passed in 10.67 seconds.
 
 **Development through Day 21 — Expanded Adversarial Evaluation and Argument-Level Security Validated**
 
-- **657 automated tests passing**
+- **748 automated tests passing**
 - **118 additional Day 21 tests**
 - 20 adversarial cases and five controls; structured selection and execution decisions
 - Seven independently verified persistent audit records in the latest successful investigation
@@ -144,7 +144,7 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 
 | Metric | Result |
 |---|---:|
-| Automated regression tests | 657/657 passed (Day 22) |
+| Automated regression tests | 748/748 passed (Day 23) |
 | New Day 21 tests | 118 |
 | New Day 20 tests | 119 |
 | Advanced IAM events / findings | 14 / 13 |
@@ -2864,6 +2864,21 @@ To explicitly select Ollama:
 $env:SENTINELAI_LLM_PROVIDER = "ollama"
 ```
 
+### Cloud Provider Authorization
+
+Claude and Bedrock are optional security-analysis summary providers.
+Agent tool selection remains local Ollama.
+
+Cloud analysis requires explicitly authorized legacy synthetic
+evidence through `evidence_source="synthetic"`, or
+`analysis_evidence_source="synthetic"` in the investigator.
+
+Tenant-scoped, live AWS and unknown-source evidence is denied.
+Selecting a cloud provider does not independently authorize data transfer.
+
+See the [Bedrock Security Design](docs/security/bedrock_provider.md)
+for configuration and limitations.
+
 To select Claude:
 
 ```powershell
@@ -3078,7 +3093,7 @@ python -m pytest -q
 Latest verified result:
 
 ```text
-337 passed in 5.16s
+748 passed in 33.12s
 ```
 
 The suite includes detection, investigation, tool-selection, state-management, audit, prompt-injection, MCP server security, MCP client validation, real MCP subprocess integration, LLM provider, and unified SOC pipeline tests.
@@ -3343,6 +3358,50 @@ See the [Tenant Isolation Security Design](docs/security/tenant_isolation.md).
 
 ---
 
+### Day 23 - Amazon Bedrock Provider Integration
+
+SentinelAI supports optional security-analysis summaries through
+three language model providers.
+
+| Provider | Model | Execution |
+|---|---|---|
+| Ollama | Qwen3 4B | Local, default |
+| Claude | Configured Claude model | Optional cloud API |
+| Amazon Bedrock | Amazon Nova Micro | Optional AWS runtime |
+
+The existing Ollama tool planner and deterministic agent/MCP
+authorization controls remain unchanged.
+
+#### Cloud Analysis Security
+
+- Bedrock requires explicit operator opt-in.
+- Only approved legacy synthetic evidence is allowed.
+- Tenant-scoped, live AWS and unknown-source evidence is denied.
+- Credential-like metadata is rejected.
+- The serialized evidence snapshot is revalidated.
+- Model and region restrictions are enforced.
+- Bedrock errors are sanitized without automatic provider fallback.
+
+#### Verification
+
+~~~powershell
+python -m pytest tests/test_bedrock_provider.py tests/test_bedrock_integration.py tests/test_bedrock_security.py -q
+~~~
+
+| Verification | Result |
+|---|---:|
+| Provider tests | 26 passed |
+| Integration tests | 33 passed |
+| Security tests | 32 passed |
+| Total Day 23 tests | 91 passed |
+| Full regression suite | 748 passed |
+| Live AWS invocation | Not performed |
+
+See the [Bedrock Provider Security Design](docs/security/bedrock_provider.md)
+for configuration, IAM permissions and limitations.
+
+---
+
 ## 7. Security Model and Limitations
 
 ### Day 21 Security Boundary Addendum
@@ -3376,8 +3435,8 @@ Tool-specific argument constraints and original alert binding are enforced indep
 | MCP execution metadata | mcp_stdio recorded in successful execution results |
 | MCP process isolation | Separate subprocess, not an OS security sandbox |
 | Default LLM | Local Qwen3 4B |
-| Optional LLM | Anthropic Claude |
-| Claude verification | Mocked tests only |
+| Optional LLM providers | Anthropic Claude and Amazon Bedrock |
+| Cloud provider verification | Mocked tests and offline Bedrock SDK contract validation |
 | Provider coverage | Security-analysis client integrated; tool selection still direct Ollama |
 | Auditability | In-memory records and persistent JSONL audit storage |
 | Audit verification | Five persistent Day 17 audit records independently verified |
@@ -3389,7 +3448,7 @@ Tool-specific argument constraints and original alert binding are enforced indep
 | Runtime data protection | Git exclusions |
 | Data | Synthetic by default; optional AWS CloudTrail ingestion |
 | AWS integration | Opt-in Boto3 ingestion implemented; mocked validation only |
-| IAM policy design | Two local JSON configurations; not deployed |
+| IAM policy design | Three proposed local JSON configurations; not deployed |
 | IAM validation | 24 static tests; no live enforcement verification |
 | Threat modeling | 15 STRIDE threats; qualitative risk ratings |
 | Autonomous remediation | Not implemented |
@@ -3587,8 +3646,8 @@ Comprehensive cloud infrastructure threat modeling, infrastructure-enforced tena
 | Day 19 | AWS CloudTrail ingestion integration | Published; mock-tested; 218 tests passing |
 | Day 20 | Advanced IAM threat detection | Published; 337 tests passing |
 | Day 21 | Expanded prompt-injection evaluation and argument-level security | Published; 455 tests passing (2fbb04b) |
-| Day 22 | Tenant isolation and authorization | Implemented and locally verified; 657 tests passing |
-| Day 23 | Amazon Bedrock provider integration | Planned |
+| Day 22 | Tenant isolation and authorization | Published; 657 tests passing (`0b1d88c`) |
+| Day 23 | Amazon Bedrock provider integration | Implemented and verified with mocks; 748 tests passing |
 | Day 24 | Security CI/CD and regression testing | Planned |
 | Day 25 | Architecture documentation and portfolio demonstration | Planned |
 
@@ -3662,15 +3721,20 @@ Comprehensive cloud infrastructure threat modeling, infrastructure-enforced tena
 - Legacy dashboard compatibility.
 - 657 passing tests, an increase of 202 tests from Day 21.
 
+### Day 23 Completed Objectives
+
+- Amazon Bedrock provider using Boto3 Converse.
+- Secure model and region allowlists.
+- Explicit Bedrock opt-in.
+- Cloud evidence authorization.
+- Tenant and live evidence restrictions.
+- Credential-field rejection before cloud analysis.
+- Sanitized provider errors and bounded responses.
+- Proposed least-privilege Bedrock IAM policy.
+- Offline SDK contract verification using Botocore Stubber.
+- 91 additional tests; full regression suite of 748 passing tests.
+
 ### Future Development Priorities
-
-#### Day 23 — Amazon Bedrock Provider Integration
-
-- Evaluate Amazon Bedrock as an additional LLM provider.
-- Preserve the common provider interface.
-- Evaluate IAM-based model access.
-- Document model access and data protection requirements.
-- Add provider-specific tests.
 
 #### Day 24 — Security CI/CD and Regression Testing
 
@@ -3926,7 +3990,8 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - Day 19 published at `efdc274`.
 - Day 20 published (`9f846f4`, documentation `d29bfc4`).
 - Day 21 completed and published (`2fbb04b`).
-- Day 22 implemented and locally validated; publication pending.
+- Day 22 completed and published (`0b1d88c`).
+- Day 23 implemented and locally verified with mocked cloud calls.
 - Day 17 commit: `ea7a072`.
 - Two proposed IAM policy configurations and 24 static policy tests.
 - STRIDE threat model and IAM security design documentation.
@@ -3944,7 +4009,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - MCP execution timeout configured.
 - Fail-closed execution without direct local fallback verified.
 - Ollama Qwen3 remains the default local LLM.
-- Optional Claude provider verified through mocked tests.
+- Optional Claude and Bedrock providers verified through mocked tests.
 - LLM provider abstraction integrated into the security-analysis client.
 - AI security evaluation dashboard implemented.
 - Unified SOC pipeline implemented.
@@ -3956,7 +4021,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - MCP execution backend metadata verified.
 - Seven persistent investigation audit records independently verified in Day 21; five in the historical Day 20 run.
 - Dashboard MCP evidence visibility verified.
-- Full regression suite: 657 automated tests passing.
+- Full regression suite: 748 automated tests passing.
 - Advanced IAM analytics and outcome-aware findings validated locally.
 - Dependency verification: No broken requirements found.
 
@@ -3973,6 +4038,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 | Day 20 | 337 |
 | Day 21 | 455 |
 | Day 22 | 657 |
+| Day 23 | 748 |
 
 Day 16 introduced eight additional automated tests.
 
