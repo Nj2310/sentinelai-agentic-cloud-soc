@@ -5,7 +5,8 @@
 **GitHub Repository:** https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Tests](https://img.shields.io/badge/Tests-748%20Passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-779%20Passing-brightgreen)
+[![Security CI](https://github.com/Nj2310/sentinelai-agentic-cloud-soc/actions/workflows/security-ci.yml/badge.svg?branch=main)](https://github.com/Nj2310/sentinelai-agentic-cloud-soc/actions/workflows/security-ci.yml)
 ![Ollama](https://img.shields.io/badge/LLM-Qwen3%204B-orange)
 ![MCP](https://img.shields.io/badge/MCP-1.30.0-purple)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-red)
@@ -106,7 +107,7 @@ Day 20 regression validation: 337 tests passed in 10.67 seconds.
 
 **Development through Day 21 — Expanded Adversarial Evaluation and Argument-Level Security Validated**
 
-- **748 automated tests passing**
+- **779 automated tests passing**
 - **118 additional Day 21 tests**
 - 20 adversarial cases and five controls; structured selection and execution decisions
 - Seven independently verified persistent audit records in the latest successful investigation
@@ -144,7 +145,7 @@ The unified SOC pipeline connects detection, AI-assisted tool selection, MCP-bas
 
 | Metric | Result |
 |---|---:|
-| Automated regression tests | 748/748 passed (Day 23) |
+| Automated regression tests | 779/779 passed (Day 24) |
 | New Day 21 tests | 118 |
 | New Day 20 tests | 119 |
 | Advanced IAM events / findings | 14 / 13 |
@@ -3402,6 +3403,49 @@ for configuration, IAM permissions and limitations.
 
 ---
 
+### Day 24 - Security CI/CD and Regression Testing
+
+Day 24 integrates automated security verification into the
+SentinelAI development lifecycle.
+
+| CI Component | Purpose |
+|---|---|
+| GitHub Actions | Automated continuous integration |
+| Windows and Ubuntu | Cross-platform regression testing |
+| pytest | Functional and security regression tests |
+| pip check | Dependency compatibility |
+| pip-audit | Dependency vulnerability detection |
+| Gitleaks | Repository and source secret scanning |
+| CI security policy | Configuration regression validation |
+
+#### Local Verification Results
+
+| Verification | Result |
+|---|---|
+| Previous regression baseline | 748 passed |
+| New CI security tests | 31 passed |
+| Full regression suite | 779 passed in 19.25s |
+| Dependency compatibility | Passed |
+| Synthetic secret detection control | Passed |
+| Local Git history secret scan | No findings |
+| Local candidate source secret scan | No findings |
+
+#### Known Dependency Finding
+
+The local dependency audit identified CVE-2026-137940 in
+Pillow 13.0.0, a transitive Streamlit dependency.
+
+The dependency security gate remains enabled without
+suppressing this finding. A fixed release must be evaluated
+when available.
+
+Local testing does not establish production readiness.
+Remote GitHub Actions results must be verified independently.
+
+See the [CI Security Design](docs/security/ci_security.md).
+
+---
+
 ## 7. Security Model and Limitations
 
 ### Day 21 Security Boundary Addendum
@@ -3648,7 +3692,7 @@ Comprehensive cloud infrastructure threat modeling, infrastructure-enforced tena
 | Day 21 | Expanded prompt-injection evaluation and argument-level security | Published; 455 tests passing (2fbb04b) |
 | Day 22 | Tenant isolation and authorization | Published; 657 tests passing (`0b1d88c`) |
 | Day 23 | Amazon Bedrock provider integration | Implemented and verified with mocks; 748 tests passing |
-| Day 24 | Security CI/CD and regression testing | Planned |
+| Day 24 | Security CI/CD and regression testing | Implemented and locally verified; remote CI pending |
 | Day 25 | Architecture documentation and portfolio demonstration | Planned |
 
 ### Day 17 Completed Objectives
@@ -3734,15 +3778,20 @@ Comprehensive cloud infrastructure threat modeling, infrastructure-enforced tena
 - Offline SDK contract verification using Botocore Stubber.
 - 91 additional tests; full regression suite of 748 passing tests.
 
+### Day 24 Completed Objectives
+
+- GitHub Actions security CI pipeline.
+- Windows and Linux regression test matrix.
+- Automated dependency compatibility verification.
+- Dependency vulnerability auditing.
+- Git history and source secret scanning.
+- SHA-pinned GitHub Actions.
+- SHA-256 verification of the Gitleaks binary.
+- CI configuration security validation.
+- 31 additional automated security tests.
+- 779 passing regression tests.
+
 ### Future Development Priorities
-
-#### Day 24 — Security CI/CD and Regression Testing
-
-- Introduce GitHub Actions continuous integration.
-- Automate regression testing.
-- Evaluate dependency and secret scanning.
-- Introduce security-focused CI checks.
-- Improve reproducibility of development validation.
 
 #### Day 25 — Architecture Documentation and Portfolio Demonstration
 
@@ -3991,7 +4040,8 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - Day 20 published (`9f846f4`, documentation `d29bfc4`).
 - Day 21 completed and published (`2fbb04b`).
 - Day 22 completed and published (`0b1d88c`).
-- Day 23 implemented and locally verified with mocked cloud calls.
+- Day 23 published with mocked cloud verification.
+- Day 24 security CI implemented and locally verified.
 - Day 17 commit: `ea7a072`.
 - Two proposed IAM policy configurations and 24 static policy tests.
 - STRIDE threat model and IAM security design documentation.
@@ -4021,7 +4071,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - MCP execution backend metadata verified.
 - Seven persistent investigation audit records independently verified in Day 21; five in the historical Day 20 run.
 - Dashboard MCP evidence visibility verified.
-- Full regression suite: 748 automated tests passing.
+- Full regression suite: 779 automated tests passing.
 - Advanced IAM analytics and outcome-aware findings validated locally.
 - Dependency verification: No broken requirements found.
 
@@ -4039,6 +4089,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 | Day 21 | 455 |
 | Day 22 | 657 |
 | Day 23 | 748 |
+| Day 24 | 779 |
 
 Day 16 introduced eight additional automated tests.
 
