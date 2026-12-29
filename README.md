@@ -3440,7 +3440,29 @@ suppressing this finding. A fixed release must be evaluated
 when available.
 
 Local testing does not establish production readiness.
-Remote GitHub Actions results must be verified independently.
+#### Remote GitHub Actions Verification
+
+Verified workflow run: [Run #2](https://github.com/Nj2310/sentinelai-agentic-cloud-soc/actions/runs/52430461639)
+
+Commit: `83224ad`
+
+| CI Job | Observed Result |
+|---|---|
+| Ubuntu regression tests | Passed |
+| Windows regression tests | Passed |
+| Secret detection | Passed |
+| Dependency vulnerability audit | Failed: CVE-2026-137940 |
+
+The initial CI run exposed five tests that depended on ignored
+local CSV files. These tests now generate deterministic synthetic
+CSV fixtures using pytest temporary directories.
+
+The clean local repository snapshot passed all 779 tests.
+
+The overall CI workflow remains unsuccessful because the
+dependency vulnerability gate correctly rejects Pillow 13.0.0.
+
+No security checks have been disabled.
 
 See the [CI Security Design](docs/security/ci_security.md).
 
@@ -3692,7 +3714,7 @@ Comprehensive cloud infrastructure threat modeling, infrastructure-enforced tena
 | Day 21 | Expanded prompt-injection evaluation and argument-level security | Published; 455 tests passing (2fbb04b) |
 | Day 22 | Tenant isolation and authorization | Published; 657 tests passing (`0b1d88c`) |
 | Day 23 | Amazon Bedrock provider integration | Implemented and verified with mocks; 748 tests passing |
-| Day 24 | Security CI/CD and regression testing | Implemented and locally verified; remote CI pending |
+| Day 24 | Security CI/CD and regression testing | Published and remotely verified; dependency vulnerability unresolved |
 | Day 25 | Architecture documentation and portfolio demonstration | Planned |
 
 ### Day 17 Completed Objectives
@@ -4041,7 +4063,7 @@ https://github.com/Nj2310/sentinelai-agentic-cloud-soc
 - Day 21 completed and published (`2fbb04b`).
 - Day 22 completed and published (`0b1d88c`).
 - Day 23 published with mocked cloud verification.
-- Day 24 security CI implemented and locally verified.
+- Day 24 security CI published and remotely verified; dependency vulnerability remains unresolved.
 - Day 17 commit: `ea7a072`.
 - Two proposed IAM policy configurations and 24 static policy tests.
 - STRIDE threat model and IAM security design documentation.

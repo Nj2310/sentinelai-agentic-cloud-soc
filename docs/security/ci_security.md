@@ -58,6 +58,19 @@ Triggers:
 - Clean and synthetic secret scanner controls passed.
 - History and candidate source scans reported no findings.
 
+## Remote CI Verification
+
+- Workflow run: 52430461639.
+- Verified commit: 83224ad.
+- Windows regression job passed.
+- Ubuntu regression job passed.
+- Secret detection job passed.
+- Dependency vulnerability audit detected CVE-2026-137940.
+- Overall workflow failed as intended for the unresolved finding.
+
+The initial regression failures were resolved by replacing
+untracked CSV dependencies with generated synthetic test fixtures.
+
 ## Outstanding Dependency Finding
 
 The local dependency audit identified:
