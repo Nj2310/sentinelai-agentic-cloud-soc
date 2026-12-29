@@ -6,7 +6,9 @@
 
 #     assert actual_alerts == expected_alerts
 
+import csv
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
 # Locate the project folders
@@ -20,54 +22,108 @@ sys.path.insert(0, str(SRC_DIR))
 from detector import detect_brute_force
 from cloudtrail_parser import parse_cloudtrail_logs
 
-def test_benign_login_no_alert():
-    """Verify that benign login activity does not trigger an alert."""
+def write_login_csv(tmp_path, source_ip, offsets, statuses=None):
+    """Generate deterministic synthetic authentication evidence."""
 
-    test_file = PROJECT_ROOT / "data" / "benign_login_test.csv"
+    path = tmp_path / "authentication_test.csv"
+    base = datetime(2026, 1, 1, 12, 0, 0)
 
-    detected_ips = detect_brute_force(test_file)
+    if statuses is None:
+        statuses = ["failure"] * len(offsets)
 
-    assert detected_ips == set()
+    assert len(offsets) == len(statuses)
 
-def test_malicious_brute_force_detected():
-    """Verify that five failed logins trigger brute-force detection."""
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["timestamp", "source_ip", "status"],
+        )
 
-    test_file = PROJECT_ROOT / "data" / "malicious_login_test.csv"
+        writer.writeheader()
 
-    detected_ips = detect_brute_force(test_file, save_alerts=False)
+        for offset, status in zip(offsets, statuses):
+            writer.writerow({
+                "timestamp": (
+                    base + timedelta(seconds=offset)
+                ).strftime("%Y-%m-%d %H:%M:%S"),
+                "source_ip": source_ip,
+                "status": status,
+            })
 
-    expected_ips = {"198.51.100.50"}
+    return path
 
-    assert detected_ips == expected_ips
 
-def test_four_failed_logins_no_alert():
-    """Verify that four failed logins do not trigger an alert."""
+def test_benign_login_no_alert(tmp_path):
+    """Benign authentication activity must not trigger an alert."""
 
-    test_file = PROJECT_ROOT / "data" / "threshold_boundary_test.csv"
+    test_file = write_login_csv(
+        tmp_path,
+        "192.0.2.10",
+        [0, 30, 60, 90, 120, 150],
+        ["success", "success", "failure",
+         "success", "success", "success"],
+    )
 
-    detected_ips = detect_brute_force(test_file, save_alerts=False)
+    assert detect_brute_force(
+        test_file, save_alerts=False
+    ) == set()
 
-    assert detected_ips == set()
 
-def test_failed_logins_outside_time_window():
-    """Verify that failed logins spread over 20 minutes do not trigger an alert."""
+def test_malicious_brute_force_detected(tmp_path):
+    """Five failed logins within the window trigger detection."""
 
-    test_file = PROJECT_ROOT / "data" / "time_window_test.csv"
+    test_file = write_login_csv(
+        tmp_path,
+        "198.51.100.50",
+        [0, 60, 120, 180, 240],
+    )
 
-    detected_ips = detect_brute_force(test_file, save_alerts=False)
+    assert detect_brute_force(
+        test_file, save_alerts=False
+    ) == {"198.51.100.50"}
 
-    assert detected_ips == set()
 
-def test_exact_five_minute_boundary():
-    """Verify detection when five failures span exactly five minutes."""
+def test_four_failed_logins_no_alert(tmp_path):
+    """Four failed logins must remain below the threshold."""
 
-    test_file = PROJECT_ROOT / "data" / "exact_time_boundary_test.csv"
+    test_file = write_login_csv(
+        tmp_path,
+        "198.51.100.60",
+        [0, 60, 120, 180],
+    )
 
-    detected_ips = detect_brute_force(test_file, save_alerts=False)
+    assert detect_brute_force(
+        test_file, save_alerts=False
+    ) == set()
 
-    expected_ips = {"198.51.100.80"}
 
-    assert detected_ips == expected_ips
+def test_failed_logins_outside_time_window(tmp_path):
+    """Five failures spread over 20 minutes must not trigger."""
+
+    test_file = write_login_csv(
+        tmp_path,
+        "198.51.100.70",
+        [0, 300, 600, 900, 1200],
+    )
+
+    assert detect_brute_force(
+        test_file, save_alerts=False
+    ) == set()
+
+
+def test_exact_five_minute_boundary(tmp_path):
+    """Five failures spanning exactly five minutes trigger detection."""
+
+    test_file = write_login_csv(
+        tmp_path,
+        "198.51.100.80",
+        [0, 60, 120, 180, 300],
+    )
+
+    assert detect_brute_force(
+        test_file, save_alerts=False
+    ) == {"198.51.100.80"}
+
 
 def test_alert_saving_disabled(monkeypatch):
     """Verify that disabling alert saving prevents file-writing calls."""
