@@ -328,8 +328,8 @@ def mocked_investigation():
         "total_alerts,high_alerts,medium_alerts"
     ),
     [
-        ("baseline", 2, 1, 2, 1, 1),
-        ("advanced", 14, 13, 14, 6, 8),
+        ("baseline", 2, 2, 3, 1, 2),
+        ("advanced", 14, 14, 15, 6, 9),
     ],
 )
 def test_synthetic_dataset_pipeline(
@@ -492,9 +492,9 @@ def test_advanced_pipeline_preserves_security_evidence(
     iam_summary = results["iam_summary"]
 
     assert iam_summary["total_iam_events"] == 14
-    assert iam_summary["total_iam_alerts"] == 13
+    assert iam_summary["total_iam_alerts"] == 14
     assert iam_summary["high_severity_alerts"] == 5
-    assert iam_summary["medium_severity_alerts"] == 8
+    assert iam_summary["medium_severity_alerts"] == 9
 
     assert iam_summary["outcome_counts"] == {
         "success": 12,
@@ -503,7 +503,7 @@ def test_advanced_pipeline_preserves_security_evidence(
     }
 
     assert len(iam_summary["operation_counts"]) == 9
-    assert len(iam_summary["finding_counts"]) == 12
+    assert len(iam_summary["finding_counts"]) == 13
 
     iam_alerts = [
         alert
@@ -515,7 +515,7 @@ def test_advanced_pipeline_preserves_security_evidence(
         alert["mitre_attack"]
         for alert in iam_alerts
     ) == {
-        "T1098.001": 2,
+        "T1098.001": 3,
         "T1098.003": 8,
         "T1098": 1,
         None: 2,

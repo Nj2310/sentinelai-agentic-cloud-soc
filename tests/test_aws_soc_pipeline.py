@@ -382,7 +382,7 @@ def test_synthetic_mode_never_calls_aws(tmp_path):
     )
 
     assert results["source_metadata"]["mode"] == "synthetic"
-    assert results["summary"]["total_alerts"] == 2
+    assert results["summary"]["total_alerts"] == 3
     assert results["summary"]["completed_investigations"] == 1
 
 

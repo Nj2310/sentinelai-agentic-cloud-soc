@@ -208,6 +208,31 @@ def detect_suspicious_iam_activity(events):
                     )
                 )
 
+            else:
+
+                # IAM users creating keys for someone else, and
+                # roles or federated callers, which cannot own
+                # access keys. Unconfirmed targets also alert.
+
+                alerts.append(
+                    build_iam_alert(
+                        event,
+                        "IAM_CROSS_USER_ACCESS_KEY_CREATION",
+                        "medium",
+                        (
+                            "An access key was apparently created "
+                            "for an IAM user not confirmed to be "
+                            "the caller. This can provide "
+                            "persistent access as that user."
+                        ),
+                        (
+                            "Verify the caller was authorized to "
+                            "create this key. Review the target "
+                            "user's permissions and key usage."
+                        ),
+                    )
+                )
+
             continue
 
         # Rule 4: Managed policy attachments.

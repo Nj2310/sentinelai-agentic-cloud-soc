@@ -372,20 +372,20 @@ def test_unified_soc_pipeline(tmp_path):
 
     summary = results["summary"]
 
-    assert summary["total_alerts"] == 2
+    assert summary["total_alerts"] == 3
     assert summary["high_severity_alerts"] == 1
-    assert summary["medium_severity_alerts"] == 1
+    assert summary["medium_severity_alerts"] == 2
     assert summary["completed_investigations"] == 1
-    assert summary["manual_review_required"] == 1
+    assert summary["manual_review_required"] == 2
     assert summary["failed_investigations"] == 0
     assert summary["no_tool_selected"] == 0
     assert summary["audit_persistence_failures"] == 0
 
     assert results["iam_summary"] == {
         "total_iam_events": 2,
-        "total_iam_alerts": 1,
+        "total_iam_alerts": 2,
         "high_severity_alerts": 0,
-        "medium_severity_alerts": 1,
+        "medium_severity_alerts": 2,
         "operation_counts": {
             "CreateAccessKey": 2,
         },
@@ -395,6 +395,7 @@ def test_unified_soc_pipeline(tmp_path):
             "unknown": 0,
         },
         "finding_counts": {
+            "IAM_CROSS_USER_ACCESS_KEY_CREATION": 1,
             "IAM_SELF_ACCESS_KEY_CREATION": 1,
         },
     }
@@ -410,8 +411,8 @@ def test_unified_soc_pipeline(tmp_path):
     }
 
     assert alert_ids == investigation_ids
-    assert len(alert_ids) == 2
-    assert len(results["investigations"]) == 2
+    assert len(alert_ids) == 3
+    assert len(results["investigations"]) == 3
 
     iam_alert = next(
         alert

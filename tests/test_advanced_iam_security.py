@@ -853,7 +853,7 @@ def test_advanced_dataset_security_regression():
     alerts = detect_suspicious_iam_activity(events)
 
     assert len(events) == 14
-    assert len(alerts) == 13
+    assert len(alerts) == 14
 
     assert {
         event["event_name"]
@@ -874,19 +874,19 @@ def test_advanced_dataset_security_regression():
         for alert in alerts
     ) == {
         "high": 5,
-        "medium": 8,
+        "medium": 9,
     }
 
     assert len({
         alert["alert_type"]
         for alert in alerts
-    }) == 12
+    }) == 13
 
     assert Counter(
         alert["mitre_attack"]
         for alert in alerts
     ) == {
-        "T1098.001": 2,
+        "T1098.001": 3,
         "T1098.003": 8,
         "T1098": 1,
         None: 2,
