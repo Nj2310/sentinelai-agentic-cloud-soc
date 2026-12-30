@@ -1,7 +1,7 @@
 import ipaddress
 import json
 
-from ollama import chat
+from src.agents.ollama_chat import chat
 
 from src.agents.tool_registry import get_available_tools
 

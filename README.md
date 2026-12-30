@@ -4,7 +4,7 @@
 controlled and auditable cloud security investigations.**
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Tests](https://img.shields.io/badge/Tests-779%20Local%20Passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-787%20Local%20Passing-brightgreen)
 [![Security CI](https://github.com/Nj2310/sentinelai-agentic-cloud-soc/actions/workflows/security-ci.yml/badge.svg?branch=main)](https://github.com/Nj2310/sentinelai-agentic-cloud-soc/actions/workflows/security-ci.yml)
 ![MCP](https://img.shields.io/badge/Protocol-MCP-purple)
 
@@ -67,7 +67,7 @@ component relationships and security boundaries.
 
 | Metric | Observed result |
 |---|---|
-| Local automated regression suite | 779 passing tests |
+| Local automated regression suite | 787 passing tests |
 | GitHub Actions regression jobs | Windows and Ubuntu passed |
 | Secret detection | No findings in verified scans |
 | Dependency audit | One unresolved Pillow vulnerability |

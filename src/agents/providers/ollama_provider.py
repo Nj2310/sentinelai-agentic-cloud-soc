@@ -1,4 +1,4 @@
-from ollama import chat
+from src.agents.ollama_chat import chat
 
 from src.agents.providers.base import LLMProvider
 
