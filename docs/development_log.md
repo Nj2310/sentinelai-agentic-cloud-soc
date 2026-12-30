@@ -145,7 +145,7 @@ Day 20 regression validation: 337 tests passed in 10.67 seconds.
 - 20 adversarial cases and five controls; structured selection and execution decisions
 - Seven independently verified persistent audit records in the latest successful investigation
 - **119 additional Day 20 tests**
-- Nine supported IAM operations and twelve finding types
+- Nine supported IAM operations and thirteen finding types
 - Outcome-aware detection, policy-version evidence and dedicated IAM analytics
 - **89 additional Day 19 tests**
 - Optional Boto3 CloudTrail ingestion with explicit AWS activation and manual-review routing
@@ -2419,6 +2419,7 @@ An error code or message indicates failure; a present valid responseElements fie
 |---|---|---|---|
 | CreateAccessKey | IAM_SELF_ACCESS_KEY_CREATION | MEDIUM | T1098.001 |
 | CreateAccessKey | IAM_ROOT_ACCESS_KEY_CREATION | HIGH | T1098.001 |
+| CreateAccessKey | IAM_CROSS_USER_ACCESS_KEY_CREATION | MEDIUM | T1098.001 |
 | AttachUserPolicy / AttachRolePolicy | IAM_ADMIN_POLICY_ATTACHMENT | HIGH | T1098.003 |
 | AttachUserPolicy / AttachRolePolicy | IAM_MANAGED_POLICY_ATTACHMENT | MEDIUM | T1098.003 |
 | PutUserPolicy / PutRolePolicy | IAM_INLINE_POLICY_MODIFICATION | MEDIUM | T1098.003 |
@@ -2430,7 +2431,7 @@ An error code or message indicates failure; a present valid responseElements fie
 | Any supported operation with failure | IAM_OPERATION_FAILED | MEDIUM | Unmapped |
 | Any supported operation with unknown outcome | IAM_OPERATION_OUTCOME_UNKNOWN | MEDIUM | Unmapped |
 
-Nine distinct operations and twelve finding types are supported. Self-key detection requires an IAMUser with matching nonempty actor and target; cross-user creation and assumed-role name matches do not trigger that rule. AdministratorAccess is matched against exact AWS-managed ARNs for standard, GovCloud and China partitions, not a policy-name substring. Failure and unknown outcomes take precedence over success-specific rules. ATT&CK references are contextual, not confirmed adversary behavior. No policy document comparison or effective-permission simulation is implemented.
+Nine distinct operations and thirteen finding types are supported. Self-key detection requires an IAMUser with matching nonempty actor and target; all other successful non-root creations, including assumed-role name matches and unconfirmed targets, raise IAM_CROSS_USER_ACCESS_KEY_CREATION. That finding was added after the runs recorded below, so their counts exclude it. AdministratorAccess is matched against exact AWS-managed ARNs for standard, GovCloud and China partitions, not a policy-name substring. Failure and unknown outcomes take precedence over success-specific rules. ATT&CK references are contextual, not confirmed adversary behavior. No policy document comparison or effective-permission simulation is implemented.
 
 #### Pipeline and dashboard
 

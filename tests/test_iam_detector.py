@@ -40,9 +40,14 @@ def test_iam_self_access_key_creation():
 
     alerts = detect_suspicious_iam_activity(events)
 
-    assert len(alerts) == 1
+    # The dataset also contains one cross-user key creation.
+    assert len(alerts) == 2
 
-    alert = alerts[0]
+    alert = next(
+        alert
+        for alert in alerts
+        if alert["actor"] == "compromised-user"
+    )
 
     assert (
         alert["alert_type"]
@@ -65,7 +70,42 @@ def test_iam_admin_creating_key_for_another_user():
 
     alerts = detect_suspicious_iam_activity(events)
 
-    assert alerts == []
+    assert len(alerts) == 1
+
+    alert = alerts[0]
+
+    assert (
+        alert["alert_type"]
+        == "IAM_CROSS_USER_ACCESS_KEY_CREATION"
+    )
+
+    assert alert["actor"] == "security-admin"
+    assert alert["target_user"] == "service-account"
+    assert alert["severity"] == "medium"
+    assert alert["outcome"] == "success"
+    assert alert["mitre_attack"] == "T1098.001"
+    assert alert["status"] == "needs_investigation"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"actor_type": "AssumedRole", "actor": "TestRole"},
+        {"actor_type": "FederatedUser", "actor": "partner"},
+        {"actor_type": None, "actor": None},
+        {"target_user": None},
+    ],
+)
+def test_key_creation_not_confirmed_as_self_raises_alert(
+    overrides,
+):
+    event = make_access_key_event(**overrides)
+
+    alerts = detect_suspicious_iam_activity([event])
+
+    assert [alert["alert_type"] for alert in alerts] == [
+        "IAM_CROSS_USER_ACCESS_KEY_CREATION"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -139,4 +179,8 @@ def test_assumed_role_not_classified_as_iam_self_key_creation():
 
     alerts = detect_suspicious_iam_activity([event])
 
-    assert alerts == []
+    # A role cannot own access keys, so a matching name
+    # must not be treated as self-service creation.
+    assert [alert["alert_type"] for alert in alerts] == [
+        "IAM_CROSS_USER_ACCESS_KEY_CREATION"
+    ]
